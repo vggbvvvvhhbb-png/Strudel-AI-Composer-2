@@ -21,6 +21,7 @@
 
 import { runTool, toolApiSchemas } from './tools.js';
 import { nativeMessages } from './prompts.js';
+import { factsFromResult, sourcesFromResult } from './answer/protocol.js';
 
 /**
  * Результат инструмента в виде строки для переписки с моделью.
@@ -100,6 +101,10 @@ export async function* runNativeAgent({
   const bag = { spec: null, code: currentCode, ir: currentIr };
   const observations = [];
   const degradedTools = [];
+  // Инструменты, которые модель запросила, но которые не прошли гард: о них
+  // пользователь должен услышать (§5), а не узнать об их отсутствии по
+  // тишине.
+  const deniedTools = [];
   const messages = nativeMessages({ mode: mode.id, prompt, history, context: { code: currentCode } });
 
   let index = 0;
@@ -193,6 +198,7 @@ export async function* runNativeAgent({
       }
       const allowedCall = guard.canCallTool(call.name);
       if (!allowedCall.allowed) {
+        deniedTools.push(call.name);
         yield { type: 'tool_end', id: call.name, ok: false, degraded: false, reason: allowedCall.reason, ms: 0 };
         observations.push({ tool: call.name, ok: false, degraded: false, reason: allowedCall.reason });
         messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify({ ok: false, reason: allowedCall.reason }) });
@@ -251,6 +257,11 @@ export async function* runNativeAgent({
         summary: summarizeNative(call.name, result ?? {}),
         chars: typeof result?.text === 'string' ? result.text.length : null,
         code: call.name === 'compose_spec' || call.name === 'compile' ? result?.code ?? null : null,
+        // Структурные факты результата: на них опирается протокол отказов
+        // (§5) — «модель не ответила», «интернет недоступен». Текст резюме
+        // для этого не годится: он меняется, а факт — нет.
+        facts: factsFromResult(call.name, result ?? {}),
+        sources: sourcesFromResult(call.name, result ?? {}),
       };
       observations.push(observation);
       if (degraded || !ok) degradedTools.push({ tool: call.name, reason: result?.reason ?? 'без причины' });
@@ -279,6 +290,7 @@ export async function* runNativeAgent({
     answerSource: answer ? 'model' : 'observations',
     observations,
     degradedTools,
+    deniedTools,
     bag,
     toolsUsed: observations.map((obs) => obs.tool),
   };

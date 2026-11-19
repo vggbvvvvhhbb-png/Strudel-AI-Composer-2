@@ -36,6 +36,8 @@ import { runTool } from './tools.js';
 import { runNativeAgent } from './native.js';
 import { catalogVersion } from './library.js';
 import { TtlLruCache, cacheKey, isCacheable } from './cache.js';
+import { finalizeAnswer, renderDeterministicAnswer } from './answer/finalize.js';
+import { factsFromResult, sourcesFromResult } from './answer/protocol.js';
 
 const { completeChat, streamChat } = llm;
 
@@ -383,14 +385,25 @@ export async function* runAgent({
       for (const event of composed) yield event;
       let answer = nativeResult.answer ?? '';
       let answerSource = nativeResult.answerSource ?? 'model';
-      if (!answer) {
-        answer = deterministicAnswer({
-          plan: { goal: String(prompt).slice(0, 200) },
-          observations,
-          degraded: degradedTools,
-        });
+      // Финализация: §5 (протокол отказов) + §7 (контракт ответа) + §8
+      // (чек-лист). Текст модели сохраняется дословно, недостающее
+      // дописывается отдельным блоком.
+      const finalized = finalizeAnswer({
+        answer,
+        mode: mode.id,
+        goal: String(prompt).slice(0, 200),
+        observations,
+        code: bag.code ?? null,
+        spec: bag.spec ?? null,
+        deniedTools: nativeResult.deniedTools ?? [],
+        answerSource: answer ? 'model' : 'observations',
+      });
+      answer = finalized.text;
+      if (!answerSource || answerSource === 'observations') {
         answerSource = 'observations';
         yield { type: 'text', text: answer };
+      } else if (finalized.addition) {
+        yield { type: 'text', text: finalized.addition };
       }
 
       const after = usageSummary();
@@ -472,8 +485,15 @@ export async function* runAgent({
     planSource = 'heuristic';
   }
   // Инструменты вне режима в план не пускаем: режим — это и есть лимит.
+  // Отброшенные инструменты запоминаем: пользователь должен услышать, что
+  // режим не имеет этого инструмента (§5), а не молча получить меньше.
   const allowed = new Set(mode.tools);
-  const steps = (plan.steps ?? []).filter((step) => allowed.has(step.tool));
+  const deniedTools = [];
+  const steps = (plan.steps ?? []).filter((step) => {
+    if (allowed.has(step.tool)) return true;
+    deniedTools.push(step.tool);
+    return false;
+  });
   plan = { ...plan, steps };
 
   yield {
@@ -572,6 +592,10 @@ export async function* runAgent({
       // Длина прочитанного текста: «страница прочитана» — измеримое
       // утверждение, а не «инструмент отработал».
       chars: typeof result?.text === 'string' ? result.text.length : null,
+      // Структурные факты и источники: на них опираются протокол отказов
+      // (§5) и контракт ответа (§7.6).
+      facts: factsFromResult(step.tool, result ?? {}),
+      sources: sourcesFromResult(step.tool, result ?? {}),
     };
     observations.push(observation);
     if (degraded || !ok) degradedTools.push({ tool: step.tool, reason: result?.reason ?? 'без причины' });
@@ -664,9 +688,14 @@ export async function* runAgent({
         yield { type: 'error', message: 'Запрос отменён' };
         return;
       }
-      // Модель недоступна — отвечаем по наблюдениям, а не падаем.
-      answer = deterministicAnswer({ plan, observations, degraded: degradedTools });
+      // Модель недоступна — отвечаем по наблюдениям, а не падаем. Ответ
+      // собирается по контракту §7, чтобы и без модели формат был один.
       answerSource = 'observations';
+      answer = renderDeterministicAnswer({
+        goal: plan?.goal ?? String(prompt).slice(0, 200),
+        observations,
+        notices: [],
+      });
     }
     if (answerSource === 'model' && cacheable && answer.trim()) {
       answerCache.set(key, answer);
@@ -694,15 +723,36 @@ export async function* runAgent({
     yield { type: 'usage', tokens: 0, costUsd: 0, cached: true, estimated: false, priceKnown: false };
   }
 
+  // Финализация ответа: §5 (протокол отказов) + §7 (контракт) + §8 (чек-лист).
+  // Текст модели уже отдан потоком, поэтому недостающее уходит отдельным
+  // блоком, а в «done» попадает полный ответ.
+  const finalized = finalizeAnswer({
+    answer,
+    mode: mode.id,
+    goal: plan?.goal ?? String(prompt).slice(0, 200),
+    observations,
+    code: bag.code ?? null,
+    spec: bag.spec ?? null,
+    deniedTools,
+    answerSource: answerSource === 'observations' ? 'observations' : 'model',
+  });
+  if (answerSource === 'observations') {
+    yield { type: 'text', text: finalized.text };
+  } else if (finalized.addition) {
+    yield { type: 'text', text: finalized.addition };
+  }
+
   yield {
     type: 'done',
     mode: mode.id,
-    answer,
+    answer: finalized.text,
     answerSource,
     planSource,
     toolsUsed: observations.map((obs) => obs.tool),
     degraded: degradedTools,
     observations,
+    contract: finalized.contract,
+    checklist: finalized.checklist,
     track: { code: bag.code ?? null, spec: bag.spec ?? null, ir: bag.ir ?? null },
     guard: guard.snapshot(),
   };
