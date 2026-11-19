@@ -1,5 +1,7 @@
 // Смысловые ограничения канонической TrackSpec. Форму проверяет единая Zod-схема.
 import { TrackSpecSchema } from '../../../src/schemas/track-spec.schema.js';
+import { roleOf } from '../../../src/schemas/parts.js';
+import { SWING_ROLES } from './swing.js';
 
 export const MIN_BARS = 16;
 export const MAX_BARS = 96;
@@ -39,9 +41,9 @@ export function checkSpec(raw) {
     // Свинг в коде выразить нечем: `.swingBy()` в Strudel 1.3.0 ДУБЛИРУЕТ
     // события (16 хэтов → 24), а `.swing(x)` без второго аргумента — no-op
     // (D-076, проба tests/spike/swing-semantics.probe.mjs). Свинг — это
-    // измеренный микротайминг, то есть groups[].lateMs. Поэтому значение
-    // swing без групп НЕ ПРИМЕНЯЕТСЯ, и об этом говорит предупреждение:
-    // молча выкинуть поле хуже, чем сказать правду.
+    // измеренный микротайминг, то есть groups[].lateMs, и переносит его
+    // компилятор (applySwing, D-164). Предупреждение нужно только там, где
+    // переносить НЕЧЕГО: сетки шагов нет или роль не держит сетку.
     const hasGroups = Boolean(part.groups?.length);
     if (typeof part.swing === 'number' && part.swing > 0.001) {
       if (!hasGroups) {
@@ -49,9 +51,10 @@ export function checkSpec(raw) {
           `parts.roles.${id}.swing: значение swing не применено — микротайминг задаётся через groups[].lateMs `
           + '(D-076: .swingBy() в Strudel 1.3.0 дублирует события, .swing(x) — no-op)',
         );
-      } else {
+      } else if (!SWING_ROLES.has(roleOf(id, part))) {
         warnings.push(
-          `parts.roles.${id}.swing: значение swing не применяется — микротайминг уже задан в groups[].lateMs`,
+          `parts.roles.${id}.swing: значение swing не применено — свинг переносится в lateMs только ролей `
+          + `${[...SWING_ROLES].join(', ')} (D-164); роль партии — «${roleOf(id, part)}»`,
         );
       }
     }

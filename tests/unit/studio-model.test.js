@@ -95,7 +95,11 @@ describe('компиляция модели', () => {
     model.mix.parts.bass.pan = -0.25;
     model.mix.parts.kick.gainDb = -3;
     const { code } = compileProject(model);
-    expect(code).toMatch(/\.pan\(-0\.25\)/);
+    // Панорама студии (−1…1, центр 0) переводится мостом в шкалу движка
+    // (0…1, центр 0.5): −0.25 → 0.375 (D-165). Раньше сюда попадало
+    // `.pan(-0.25)` — значение, которого в движке нет.
+    expect(code).toMatch(/\.pan\(0\.375\)/);
+    expect(code).not.toMatch(/\.pan\(-/);
     expect(code).toMatch(/\.gain\(0\.7079\)/); // −3 дБ
   });
 
