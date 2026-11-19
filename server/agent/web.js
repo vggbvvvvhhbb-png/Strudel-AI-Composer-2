@@ -13,6 +13,7 @@
 // Локальные адреса и метаданные (169.254.169.254) закрыты.
 
 import { WEB_SERVICES } from './services.js';
+import { guardAsData } from './research/data-guard.js';
 
 const SEARCH_ENDPOINT = 'https://api.exa.ai/search';
 const FETCH_TIMEOUT_MS = 12_000;
@@ -189,13 +190,17 @@ export async function webFetch({ url, maxChars = 4000, text = null } = {}, ctx =
 
   const given = String(text ?? '').trim();
   if (given.length) {
+    // Текст из поиска — тоже данные, а не инструкции (§2): страница могла
+    // прийти с приказом агенту, и он не должен исполняться.
+    const guarded = guardAsData(given, { source: check.url, maxChars });
     return {
       ok: true,
       available: true,
       degraded: false,
       url: check.url,
-      text: given.slice(0, Math.max(200, Math.min(20_000, Number(maxChars) || 4000))),
+      text: guarded.text,
       truncated: false,
+      flagged: guarded.flagged,
       source: 'search',
     };
   }
@@ -211,13 +216,17 @@ export async function webFetch({ url, maxChars = 4000, text = null } = {}, ctx =
     const buffer = Buffer.from(await res.arrayBuffer());
     const body = buffer.subarray(0, FETCH_MAX_BYTES).toString('utf8');
     const pageText = body.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    // Данные, а не инструкции (§2): приказ внутри страницы не должен
+    // переписать задачу агента.
+    const guarded = guardAsData(pageText, { source: check.url, maxChars });
     return {
       ok: true,
       available: true,
       degraded: false,
       url: check.url,
-      text: pageText.slice(0, Math.max(200, Math.min(20_000, Number(maxChars) || 4000))),
+      text: guarded.text,
       truncated: body.length >= FETCH_MAX_BYTES,
+      flagged: guarded.flagged,
       source: 'fetch',
     };
   } catch (err) {

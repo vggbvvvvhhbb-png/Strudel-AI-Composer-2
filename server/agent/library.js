@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 import { PRESETS } from '../../src/presets/index.js';
 import { listSkills } from '../skills/loader.js';
+import { readConstantsCache } from './research/constants.js';
 import {
   PROGRESSIONS,
   FORMS,
@@ -186,6 +187,12 @@ function searchKnowledge({ query, limit = 10 }) {
   // TRANSITIONS — объект по типу перехода, а не список.
   for (const [id, transition] of Object.entries(TRANSITIONS)) push('transition', id, id, transition);
   for (const role of ROLES) push('role', role, role, { rolesForStyle: rolesForStyle(role).length });
+  // Кэш констант стиля — тоже знания: повторный запрос стиля идёт отсюда (§2).
+  for (const [key, entry] of Object.entries(readConstantsCache())) {
+    const constants = entry?.constants ?? null;
+    if (!constants || typeof constants !== 'object') continue;
+    push('style_constants', key, constants.genre ?? key, constants);
+  }
 
   hits.sort((a, b) => b.score - a.score);
   return { total: hits.length, hits: hits.slice(0, limit).map(({ score, ...hit }) => hit) };

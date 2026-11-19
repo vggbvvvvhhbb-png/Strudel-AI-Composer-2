@@ -38,11 +38,13 @@ export const MODES = {
     maxTokens: 2600,
     maxWallMs: 240_000,
     monumental: 'doctrine',
-    tools: ['web_search', 'web_fetch', 'library_search'],
+    tools: ['web_search', 'web_fetch', 'library_search', 'style_constants'],
     instruction:
       'Сначала найди факты (web_search), потом прочитай нужные страницы (web_fetch), потом '
       + 'сверь с нашей библиотекой (library_search). Каждый факт — со ссылкой. Если интернет '
-      + 'недоступен, скажи это прямо и ответь по библиотеке, не выдумывая источники.',
+      + 'недоступен, скажи это прямо и ответь по библиотеке, не выдумывая источники. '
+      + 'Константы стиля сожми в JSON и положи в кэш (style_constants) — повторный запрос '
+      + 'стиля пойдёт оттуда.',
     shortInstruction: 'Факты со ссылками, без выдумок.',
   },
   composer: {
@@ -65,11 +67,13 @@ export const MODES = {
     // phonk drift, и сделай бит в этом стиле»: поиск, чтение, план, сборка.
     // Без веб-инструментов такой запрос обрезался бы на середине.
     monumental: 'full',
-    tools: ['web_search', 'web_fetch', 'library_search', 'analyze_reference', 'compose_spec', 'compile', 'usage_report'],
+    tools: ['web_search', 'web_fetch', 'library_search', 'style_constants', 'analyze_reference', 'compose_spec', 'compile', 'usage_report'],
     instruction:
       'Собери трек по описанию. Если стиль мало знаком — сначала найди его (web_search) '
       + 'и прочитай страницу (web_fetch), затем подбери звуки и форму (library_search), '
       + 'затем построй спеку (compose_spec) и скомпилируй её в код (compile). '
+      + 'Константы незнакомого стиля сожми в JSON и положи в кэш (style_constants) — '
+      + 'повторный запрос пойдёт оттуда. '
       + 'Если интернет недоступен, скажи это прямо и собери трек по описанию и библиотеке. '
       + 'Если пользователь явно дал ID локальной аудиозадачи как референс, сначала вызови analyze_reference с этим taskId. '
       + 'Не выдумывай ID, пути или замеры; референс — ориентир, не клон. '

@@ -42,6 +42,12 @@ import { TrackSpecSchema } from '../../src/schemas/track-spec.schema.js';
 import { schemaShape, zodToJsonSchema } from './json-schema.js';
 import { createDaemonClient } from '../../local/client.mjs';
 import { referenceTimbres } from '../music/compose/reference-plan.js';
+import {
+  parseConstants,
+  cachedConstants,
+  writeConstantsCache,
+  styleKey,
+} from './research/constants.js';
 
 const LimitSchema = z.number().int().min(1).max(50).default(10);
 
@@ -447,6 +453,48 @@ export const TOOLS = [
     async run(args, ctx) {
       const result = await webFetch(args, { env: ctx.env, fetchImpl: ctx.fetchImpl });
       return { ok: result.ok, degraded: Boolean(result.degraded), reason: result.reason ?? null, ...result };
+    },
+  },
+  {
+    id: 'style_constants',
+    title: 'Константы стиля',
+    description:
+      'Сжимает факты ресёрча в строгий JSON музыкальных констант стиля и кладёт их в кэш: '
+      + 'genre, bpm_range, typical_key, drum_pattern, timbre_keywords, mixing_rules, '
+      + 'strudel_hints, sources, confidence. Поля строго по схеме: лишнее поле — ошибка. '
+      + 'sources — только реально посещённые URL. Без constants читает кэш: повторный '
+      + 'запрос стиля идёт оттуда.',
+    schema: z.object({
+      style: z.string().min(1).max(120),
+      constants: z.any().optional(),
+    }),
+    async run(args) {
+      const style = String(args.style ?? '').trim();
+      if (args.constants === undefined || args.constants === null) {
+        const cached = cachedConstants(style);
+        if (!cached) {
+          return {
+            ok: false,
+            degraded: true,
+            reason: `констант по стилю «${style}» в кэше нет — нужен ресёрч`,
+          };
+        }
+        return { ok: true, degraded: false, style, cached: true, constants: cached };
+      }
+      const parsed = parseConstants(args.constants);
+      if (!parsed.ok) {
+        return {
+          ok: false,
+          degraded: false,
+          reason: `константы не прошли схему: ${parsed.errors.join('; ')}`,
+          errors: parsed.errors,
+        };
+      }
+      const written = writeConstantsCache(style, parsed.constants);
+      if (!written.ok) {
+        return { ok: true, degraded: true, style, cached: false, constants: parsed.constants, reason: written.reason };
+      }
+      return { ok: true, degraded: false, style, cached: false, constants: parsed.constants, key: styleKey(style) };
     },
   },
   {
