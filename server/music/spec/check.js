@@ -36,6 +36,25 @@ export function checkSpec(raw) {
   // Ключ записи — идентификатор партии (D-100), а не роль.
   for (const [id, part] of Object.entries(roles)) {
     if (!part.activeIn.length) warnings.push(`parts.roles.${id}.activeIn: партия не играет ни в одной секции`);
+    // Свинг в коде выразить нечем: `.swingBy()` в Strudel 1.3.0 ДУБЛИРУЕТ
+    // события (16 хэтов → 24), а `.swing(x)` без второго аргумента — no-op
+    // (D-076, проба tests/spike/swing-semantics.probe.mjs). Свинг — это
+    // измеренный микротайминг, то есть groups[].lateMs. Поэтому значение
+    // swing без групп НЕ ПРИМЕНЯЕТСЯ, и об этом говорит предупреждение:
+    // молча выкинуть поле хуже, чем сказать правду.
+    const hasGroups = Boolean(part.groups?.length);
+    if (typeof part.swing === 'number' && part.swing > 0.001) {
+      if (!hasGroups) {
+        warnings.push(
+          `parts.roles.${id}.swing: значение swing не применено — микротайминг задаётся через groups[].lateMs `
+          + '(D-076: .swingBy() в Strudel 1.3.0 дублирует события, .swing(x) — no-op)',
+        );
+      } else {
+        warnings.push(
+          `parts.roles.${id}.swing: значение swing не применяется — микротайминг уже задан в groups[].lateMs`,
+        );
+      }
+    }
     for (const [index, name] of part.activeIn.entries()) {
       if (!names.has(name)) errors.push(`parts.roles.${id}.activeIn.${index}: секции «${name}» нет`);
       if (part.activeIn.indexOf(name) !== index) {

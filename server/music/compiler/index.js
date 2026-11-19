@@ -135,13 +135,11 @@ function sectionBody(part, id, role, section, scale, key, timbreCatalog) {
   if (gainPattern && !hasGroups && !part.effects?.some((effect) => effect.name === 'gain')) {
     body += `.gain(${mini(gainPattern, `${role}.gainPattern`)})`;
   }
-  // Свинг сетки — из измерений (drums.onsets.swing). ВНИМАНИЕ: swingBy в
-  // Strudel 1.3.0 ДУБЛИРУЕТ события, а swing(x) без второго аргумента — no-op
-  // (проба tests/spike/swing-semantics.probe.mjs). Поэтому свинг выражен
-  // измеренным микротаймингом в groups (lateMs), а не этим параметром.
-  if (!hasGroups && typeof part.swing === 'number' && Number.isFinite(part.swing) && part.swing > 0.001) {
-    body += `.swingBy(${part.swing}, 8)`;
-  }
+  // Свинг НЕ выражается через .swingBy(): в Strudel 1.3.0 он ДУБЛИРУЕТ
+  // события (16 хэтов → 24), а .swing(x) без второго аргумента — no-op
+  // (D-076, проба tests/spike/swing-semantics.probe.mjs). Свинг — это
+  // измеренный микротайминг, то есть groups[].lateMs. Значение swing без
+  // групп не применяется, и checkSpec сообщает об этом предупреждением.
   // Автоматизация секции — МОНОТОННЫЙ рамп. Раньше здесь был `sine.slow(N)`, и это
   // была ошибка: синус за секцию проходит полный период, поэтому «свип» фильтра
   // открывался И СНОВА ЗАКРЫВАЛСЯ (измерено: срез 3650 → 7000 → 300 → 3322 Гц за
@@ -211,6 +209,7 @@ export function compileTrackSpec(input, { timbreCatalog } = {}) {
 /** Совместимость только по форме результата: старый формат входа не поддерживается. */
 export function compile(spec) {
   const code = compileTrackSpec(spec);
+  const checked = checkSpec(validateTrackSpec(spec));
   const sections = spec.structure.sections;
   const parts = listParts(spec.parts);
   let bar = 0;
@@ -227,7 +226,7 @@ export function compile(spec) {
         roles: parts.filter((item) => item.part.activeIn.includes(section.name)).map((item) => item.id),
         transition: null };
     }),
-    warnings: [],
+    warnings: checked.warnings,
     trace: [],
   };
 }
