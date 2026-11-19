@@ -4,8 +4,27 @@
 // Модели запрещено выдумывать источники, инструменты и факты: если тулз
 // сказал «интернет недоступен», ответ обязан это повторить.
 
-import { plannerInstruction } from './modes.js';
+import { plannerInstruction, modeById } from './modes.js';
 import { toolManifest } from './tools.js';
+import { monumental } from '../prompts.js';
+
+/**
+ * Слои системного промта «MAXIMUM QUALITY» для режима.
+ *
+ * Доктрина (роль, матрица возможностей, протокол отказов, запреты, формат
+ * ответа) нужна всем режимам. Музыкальный конвейер (ресёрч, спека, звукорежиссура)
+ * — только тем, кто что-то собирает или правит; его выбирает режим
+ * (`MODES[id].monumental`).
+ *
+ * @param {string} modeId
+ * @returns {string}
+ */
+export function monumentalText(modeId) {
+  const mode = modeById(modeId);
+  const parts = [monumental.doctrine];
+  if (mode.monumental === 'full') parts.push(monumental.rules);
+  return parts.join('\n\n');
+}
 
 /**
  * Текст предыдущих реплик — компактным блоком, а не отдельными сообщениями:
@@ -43,6 +62,8 @@ export function nativeMessages({ mode, prompt, history = [], context = {} }) {
     'Ты — помощник-композитор Strudel AI Composer. У тебя есть инструменты:',
     'вызывай их, когда нужен факт из библиотеки, интернета или действие над треком.',
     'Не вызывай инструмент, если ответ можно дать без него.',
+    '',
+    monumentalText(mode),
     '',
     'ПРАВИЛА:',
     '1. Аргументы бери из запроса пользователя. Не выдумывай сэмплы, URL и числа.',
@@ -109,6 +130,8 @@ export function plannerMessages({ mode, prompt, tools = null, context = {}, hist
         '- Аргументы бери из запроса пользователя; выдумывать сэмплы, URL и числа нельзя.',
         '- Если задача решается локальной библиотекой — не нужен интернет.',
         '',
+        monumentalText(mode),
+        '',
         plannerInstruction(mode),
         '',
         'Доступные инструменты:',
@@ -157,6 +180,8 @@ export function answerMessages({ mode, prompt, plan, observations, history = [] 
         '5. Без инструментов отвечай кратко и по существу.',
         '6. Учитывай предыдущие реплики: запрос может продолжить прошлый разговор.',
         '7. Если в наблюдениях есть URL источников (web_search/web_fetch) — приведи их в ответе.',
+        '',
+        monumentalText(mode),
         '',
         `Режим: ${mode}.`,
       ].join('\n'),

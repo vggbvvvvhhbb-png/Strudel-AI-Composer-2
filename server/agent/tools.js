@@ -626,6 +626,9 @@ export const TOOLS = [
       file: z.string().max(500).optional(),
     }),
     slow: true,
+    // Заглушка: инструмент всегда возвращает ok:false (см. run ниже).
+    // Флаг planned нужен, чтобы реестр честно различал «есть» и «не сработает».
+    planned: true,
     async run() {
       return {
         ok: false,
