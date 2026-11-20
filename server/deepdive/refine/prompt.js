@@ -17,6 +17,13 @@ export const REFINE_SYSTEM_PROMPT = `Ты — редактор ПЛАНА муз
 
 Твоя задача — предложить ТИПИЗИРОВАННЫЕ ПРАВКИ ПЛАНА, чтобы двойник лучше совпадал с оригиналом.
 
+ЕСЛИ В ЗАПРОСЕ ЕСТЬ БЛОК moss — это качественная оценка звука аудио-моделью
+(что она услышала в оригинале и в текущем кандидате). Это подсказка, а не
+измерение: числа из блока moss НЕ подтверждают операции и не должны
+переноситься в allowed_values. Ориентируйся на него, когда решаешь, ЧТО
+именно стоит поправить (тембр, баланс, мутность, настроение), и опирайся
+на измерения, когда выбираешь ЗНАЧЕНИЕ операции.
+
 Правила ответа:
 - Отвечай ТОЛЬКО одним JSON-объектом вида {"operations": [ {...} ]}. Без пояснений, без markdown-обёрток, без текста вокруг.
 - Каждая операция — объект {"op": "<имя операции>", ...поля}. Список операций и их поля — в блоке allowed_operations.
@@ -106,10 +113,39 @@ function describeOperations() {
 }
 
 /**
+ * Вид оценки MOSS для payload: только текст и оценки модели.
+ *
+ * ЗАЧЕМ ТАК СКРОМНО. Ответ аудио-модели — свободный текст; в payload он
+ * попадает целиком, но обрезан по длине: иначе одна длинная оценка вытеснит
+ * из запроса измерения, ради которых цикл и существует. Пометка `measured:
+ * false` и текст `note` напоминают модели (и человеку в отчёте), что это
+ * оценка, а не замер.
+ */
+function mossView(assessment) {
+  if (!assessment || assessment.available === false) {
+    return {
+      available: false,
+      reason: assessment?.reason || 'нет данных',
+      measured: false,
+      text: '',
+      estimates: {},
+    };
+  }
+  const text = String(assessment.text ?? '');
+  return {
+    available: true,
+    measured: false,
+    text: text.length > 1200 ? `${text.slice(0, 1200)}…` : text,
+    estimates: assessment.estimates ?? {},
+    note: 'оценка аудио-модели, а не измерение',
+  };
+}
+
+/**
  * Полезная нагрузка для модели: только JSON измерений и метрик плюс
  * разрешённые значения. Никакого аудио, никаких путей.
  */
-export function buildModelPayload({ iteration, baseline, current, measurements, stems, plan, ctx }) {
+export function buildModelPayload({ iteration, baseline, current, measurements, stems, plan, ctx, moss }) {
   const tolerance = ctx.options.bpmTolerancePct / 100;
   const measured = ctx.measuredBpm;
   const bpmRange = measured === null
@@ -129,7 +165,7 @@ export function buildModelPayload({ iteration, baseline, current, measurements, 
       chords: sanitize(stems?.other?.chords ?? []),
     },
   };
-  return {
+  const payload = {
     iteration,
     task: 'предложить типизированные правки плана, чтобы код-двойник лучше совпадал с оригиналом',
     measurements: { ...sanitize(measurements ?? {}), stems: stemView },
@@ -154,4 +190,13 @@ export function buildModelPayload({ iteration, baseline, current, measurements, 
       'не возвращай код и не возвращай текст',
     ],
   };
+  // Блок оценок добавляется только когда оценка реально есть: пустой блок
+  // «нет данных» в каждом запросе только шумит.
+  if (moss && (moss.reference?.available || moss.candidate?.available)) {
+    payload.moss = {
+      reference: mossView(moss.reference),
+      candidate: mossView(moss.candidate),
+    };
+  }
+  return payload;
 }

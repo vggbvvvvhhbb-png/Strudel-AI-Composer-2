@@ -24,6 +24,10 @@ export const DEFAULT_OPTIONS = {
   lateToleranceMs: 15,
   maxOperations: 8,
   temperature: 0.2,
+  // Оценка звука аудио-моделью (MOSS-Audio). По умолчанию выключена:
+  // цикл без неё работает как раньше — только измерения.
+  assess: null,
+  assessMaxTokens: 256,
 };
 
 /**
@@ -88,6 +92,11 @@ export function normalizeOptions(input) {
     candidateBassNotes: pick('candidateBassNotes', null),
     candidateSwing: pick('candidateSwing', null),
     compare: pick('compare', null),
+    assess: pick('assess', null),
+    baselineAudio: pick('baselineAudio', null),
+    assessMaxTokens: Number.isFinite(Number(pick('assessMaxTokens', DEFAULT_OPTIONS.assessMaxTokens)))
+      ? Number(pick('assessMaxTokens', DEFAULT_OPTIONS.assessMaxTokens))
+      : DEFAULT_OPTIONS.assessMaxTokens,
   };
   return options;
 }
@@ -134,6 +143,32 @@ export async function defaultRespond({ messages, temperature }) {
 
 export const BASE_CAVEATS = SHARED_CAVEATS;
 
+/**
+ * Оценка звука аудио-моделью (MOSS-Audio) — если она подключена.
+ *
+ * ЗАЧЕМ ОЦЕНКА НЕ ЛОМАЕТ ЦИКЛ. Оценка — дополнительный сигнал, а не
+ * условие работы: если сервис молчит, цикл продолжает считать на
+ * измерениях, а отсутствие оценки попадает в честность итерации
+ * («нет данных»), а не в нули.
+ */
+async function runAssessment(options, audio, role) {
+  if (typeof options.assess !== 'function') return null;
+  if (!audio) return null;
+  const hasChannels = Array.isArray(audio.channels) && audio.channels.length > 0;
+  const hasPath = typeof audio.path === 'string' && audio.path.length > 0;
+  if (!hasChannels && !hasPath) return null;
+  try {
+    const input = hasPath
+      ? { path: audio.path }
+      : { channels: audio.channels, sampleRate: audio.sampleRate };
+    const result = await options.assess(input, { role, maxNewTokens: options.assessMaxTokens });
+    return result ?? null;
+  } catch {
+    // Оценка не прошла — цикл работает дальше без неё.
+    return null;
+  }
+}
+
 export function failedEntry(iteration, reason, rejected = []) {
   return {
     iteration,
@@ -169,9 +204,26 @@ export async function runRefineIterations({
   respond,
   render,
   compare,
+  reference = null,
 }) {
   const iterations = [];
   const log = [];
+
+  // Оценка оригинала считается один раз: она не меняется от итерации к
+  // итерации, а каждый запрос к модели стоит денег и времени.
+  const referenceAssessment = await runAssessment(options, reference?.mix, 'reference');
+  if (referenceAssessment && referenceAssessment.available === false) {
+    log.push(`оценка звука оригинала недоступна: ${referenceAssessment.reason || 'нет данных'}`);
+  }
+
+  // Текущий кандидат: сначала — базовая версия (её отдал вызывающий), дальше
+  // — результат последнего рендера. Оценка кандидата переиспользуется:
+  // считаем её один раз на версию, а не дважды на итерацию.
+  let currentCandidateAudio = options.baselineAudio ?? null;
+  let currentAssessment = await runAssessment(options, currentCandidateAudio, 'candidate');
+  // Аудио и оценка лучшей версии — рядом с best, но вне его (см. ниже).
+  let bestAudio = options.baselineAudio ?? null;
+  let bestAssessment = currentAssessment;
 
   let currentPlan = clone(basePlan);
   let currentCode = typeof input.code === 'string' && input.code.trim()
@@ -220,6 +272,9 @@ export async function runRefineIterations({
   };
 
   for (let iteration = 1; iteration <= options.iterations; iteration += 1) {
+    // Оценка текущего кандидата уже посчитана (currentAssessment): модель
+    // должна видеть «что сейчас звучит» вместе с метриками, иначе правка
+    // вслепую.
     const payload = buildModelPayload({
       iteration,
       baseline,
@@ -228,6 +283,10 @@ export async function runRefineIterations({
       stems,
       plan: currentPlan,
       ctx,
+      moss: {
+        reference: referenceAssessment,
+        candidate: currentAssessment,
+      },
     });
     const messages = [
       { role: 'system', content: REFINE_SYSTEM_PROMPT },
@@ -307,6 +366,13 @@ export async function runRefineIterations({
       continue;
     }
 
+    // Оценка нового кандидата: она пойдёт в payload СЛЕДУЮЩЕЙ итерации
+    // (там модель увидит, что изменилось со звуком) и в отчёт этой.
+    const nextAssessment = await runAssessment(options, candidate?.mix, 'candidate');
+    if (nextAssessment?.available === false) {
+      log.push(`итерация ${iteration}: оценка звука кандидата недоступна — ${nextAssessment.reason || 'нет данных'}`);
+    }
+
     const improvement = nextMetrics.overall - baseline.overall;
     const delta = { overall: round4(improvement) };
     const layerDelta = {};
@@ -323,6 +389,11 @@ export async function runRefineIterations({
     if (rejected.length) {
       caveats.push(`отклонено операций: ${rejected.length} — значения не подтверждены измерениями`);
     }
+    // Отсутствие оценки — это «нет данных», а не «всё хорошо»: без неё
+    // модель слышала только цифры.
+    if (typeof options.assess === 'function' && nextAssessment?.available !== true) {
+      caveats.push('оценка звука моделью MOSS недоступна — правки опираются только на измерения');
+    }
     notify({
       iteration,
       label: `iteration-${iteration}`,
@@ -331,6 +402,13 @@ export async function runRefineIterations({
       metrics: nextMetrics,
       delta,
       plan: clone(nextPlan),
+      assessment: nextAssessment
+        ? {
+            available: Boolean(nextAssessment.available),
+            text: nextAssessment.text ?? '',
+            estimates: nextAssessment.estimates ?? {},
+          }
+        : null,
       rejected: rejected.map((item) => ({ op: item.op, reason: item.reason })),
       honesty: {
         claims: applied.map((item) => item.description),
@@ -343,6 +421,11 @@ export async function runRefineIterations({
     );
 
     const previousBest = best;
+    // Аудио и оценка «лучшей» версии хранятся рядом с best, но НЕ внутри
+    // него: best возвращается наружу и уходит в JSON-отчёт, а каналы
+    // звука туда попадать не должны.
+    const previousBestAudio = bestAudio;
+    const previousBestAssessment = bestAssessment;
     // «Лучший» — последняя версия, которая не хуже лучшей: при равной оценке
     // предпочитаем более поздний план (он может отличаться деталями).
     if (nextMetrics.overall >= best.overall) {
@@ -354,17 +437,23 @@ export async function runRefineIterations({
         code: nextCode,
         metrics: nextMetrics,
       };
+      bestAudio = candidate?.mix ?? null;
+      bestAssessment = nextAssessment ?? null;
     }
     if (nextMetrics.overall < previousBest.overall) {
       // Ухудшение: возвращаемся к лучшему плану, чтобы цикл не деградировал.
       currentPlan = clone(previousBest.plan);
       currentCode = previousBest.code;
       currentMetrics = previousBest.metrics;
+      currentCandidateAudio = previousBestAudio ?? currentCandidateAudio;
+      currentAssessment = previousBestAssessment ?? currentAssessment;
       log.push(`итерация ${iteration}: оценка хуже лучшей — план возвращён к итерации ${previousBest.iteration}`);
     } else {
       currentPlan = nextPlan;
       currentCode = nextCode;
       currentMetrics = nextMetrics;
+      currentCandidateAudio = candidate?.mix ?? currentCandidateAudio;
+      currentAssessment = nextAssessment ?? currentAssessment;
     }
 
     if (improvement < options.plateauThreshold) {

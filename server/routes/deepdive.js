@@ -22,6 +22,7 @@ import path from 'node:path';
 import { runDeepDive, buildReference, bassNotesFromPlan } from '../deepdive/pipeline.js';
 import { buildMidi } from '../deepdive/midi.js';
 import { workerHealth, separateStems } from '../deepdive/analysis/client.js';
+import { assessAudio, MUSIC_ANALYSIS_PROMPT } from '../deepdive/moss/index.js';
 import { closeRenderWorker, enqueueRender, getRenderWorker } from '../deepdive/render/pool.js';
 import { refineTwin, createWorkerRenderer } from '../deepdive/refine.js';
 import { createJobStore } from '../deepdive/jobs.js';
@@ -417,6 +418,23 @@ router.post('/api/deepdive/refine', async (req, res) => {
       options: {
         render: renderCandidate,
         reference,
+        // Оценка звука аудио-моделью MOSS-Audio: модель цикла видит, ЧТО
+        // звучит в оригинале и в кандидате, а не только цифры. Если сервис
+        // не поднят — оценки нет, цикл работает на измерениях (деградация).
+        //
+        // ОЦЕНКА ПЛАТНАЯ ПО ВРЕМЕНИ: генерация на треке занимает 15–40 с на
+        // каждой итерации плюс одна на оригинал. Поэтому её можно выключить
+        // флагом assess: false — и цикл считает только на измерениях.
+        assess: req.body?.assess === false ? null : (audio, { role, maxNewTokens } = {}) => assessAudio(audio, {
+          role,
+          prompt: MUSIC_ANALYSIS_PROMPT,
+          maxNewTokens: maxNewTokens ?? 256,
+        }),
+        // Базовый кандидат (рендер двойника) — чтобы первая итерация
+        // видела оценку того, что сейчас звучит.
+        baselineAudio: job.artifacts?.twinWavPath
+          ? { path: job.artifacts.twinWavPath }
+          : null,
         referenceBassNotes: job.result.stem_descriptors?.bass?.pitch?.notes ?? null,
         referenceSwing: job.result.stem_descriptors?.drums?.onsets?.swing ?? null,
         candidateBassNotes: (plan) => bassNotesFromPlan(plan),
