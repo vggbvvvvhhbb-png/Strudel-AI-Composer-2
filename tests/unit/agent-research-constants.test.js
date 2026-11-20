@@ -6,9 +6,13 @@
 // 2. Повторный запрос стиля идёт из кэша, и кэш виден через library_search.
 // 3. Текст fetched-страницы — данные, а не инструкции: приказ внутри страницы
 //    не доходит до модели в исходном виде.
+// 4. Тест НЕ трогает боевой кэш (D-168): раньше прогон `npm test` удалял
+//    data/style-constants.json — то есть стирал всё, что накопил живой ресёрч.
+//    Теперь тест работает на своём временном файле, а рабочий — не трогает.
 
-import { describe, it, expect, beforeEach } from 'vitest';
-import { readFileSync, rmSync, existsSync } from 'node:fs';
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
+import { readFileSync, rmSync, existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,6 +25,7 @@ import {
   policyFields,
   policyConfidenceValues,
   styleKey,
+  cacheFilePath,
 } from '../../server/agent/research/constants.js';
 import { guardAsData, looksLikeInstruction, SUPPRESSED_MARK } from '../../server/agent/research/data-guard.js';
 import { runTool } from '../../server/agent/tools.js';
@@ -29,7 +34,9 @@ import { MODES } from '../../server/agent/modes.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
-const cacheFile = join(root, 'data/style-constants.json');
+// Боевой кэш — его файл не должен измениться за прогон тестов.
+const prodCacheFile = join(root, 'data/style-constants.json');
+const DEFAULT_ENV_KEY = 'STYLE_CONSTANTS_CACHE';
 
 const CONSTANTS = {
   genre: 'phonk drift',
@@ -43,8 +50,24 @@ const CONSTANTS = {
   confidence: 'partial',
 };
 
+let tmpDir = '';
+let tmpCacheFile = '';
+let prodSnapshot = null;
+
+beforeAll(() => {
+  tmpDir = mkdtempSync(join(tmpdir(), 'strudel-style-cache-'));
+  tmpCacheFile = join(tmpDir, 'style-constants.json');
+  process.env[DEFAULT_ENV_KEY] = tmpCacheFile;
+  prodSnapshot = existsSync(prodCacheFile) ? readFileSync(prodCacheFile, 'utf8') : null;
+});
+
+afterAll(() => {
+  delete process.env[DEFAULT_ENV_KEY];
+  rmSync(tmpDir, { recursive: true, force: true });
+});
+
 beforeEach(() => {
-  if (existsSync(cacheFile)) rmSync(cacheFile);
+  rmSync(tmpCacheFile, { force: true });
 });
 
 describe('§2 схема констант', () => {
@@ -144,6 +167,27 @@ describe('§2 кэш стиля', () => {
   it('инструмент доступен в режимах ресёрча и композитора', () => {
     expect(MODES.research.tools).toContain('style_constants');
     expect(MODES.composer.tools).toContain('style_constants');
+  });
+});
+
+describe('D-168: боевой кэш не затирается тестом', () => {
+  it('путь кэша берётся из окружения', () => {
+    expect(cacheFilePath({ STYLE_CONSTANTS_CACHE: tmpCacheFile })).toBe(tmpCacheFile);
+    expect(cacheFilePath({})).toBe(prodCacheFile);
+    expect(cacheFilePath({ STYLE_CONSTANTS_CACHE: '   ' })).toBe(prodCacheFile);
+  });
+
+  it('прогон тестов не меняет боевой файл кэша', () => {
+    const now = existsSync(prodCacheFile) ? readFileSync(prodCacheFile, 'utf8') : null;
+    expect(now).toBe(prodSnapshot);
+  });
+
+  it('кэш, записанный в рабочий файл, читается из него же', () => {
+    const written = writeConstantsCache('phonk drift', CONSTANTS);
+    expect(written.ok).toBe(true);
+    expect(existsSync(tmpCacheFile)).toBe(true);
+    // Кэш keyed by стиль: под ключом лежит запись с полями и сами константы.
+    expect(readConstantsCache()['phonk drift'].constants.genre).toBe('phonk drift');
   });
 });
 

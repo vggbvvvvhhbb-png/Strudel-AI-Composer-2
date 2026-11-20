@@ -47,6 +47,7 @@ import {
   cachedConstants,
   writeConstantsCache,
   styleKey,
+  cacheFilePath,
 } from './research/constants.js';
 
 const LimitSchema = z.number().int().min(1).max(50).default(10);
@@ -468,10 +469,13 @@ export const TOOLS = [
       style: z.string().min(1).max(120),
       constants: z.any().optional(),
     }),
-    async run(args) {
+    async run(args, ctx = {}) {
       const style = String(args.style ?? '').trim();
+      // Путь к кэшу — из окружения вызова: тесты работают на своём файле и не
+      // трогают рабочие знания машины (D-168).
+      const path = cacheFilePath(ctx.env);
       if (args.constants === undefined || args.constants === null) {
-        const cached = cachedConstants(style);
+        const cached = cachedConstants(style, path);
         if (!cached) {
           return {
             ok: false,
@@ -490,7 +494,7 @@ export const TOOLS = [
           errors: parsed.errors,
         };
       }
-      const written = writeConstantsCache(style, parsed.constants);
+      const written = writeConstantsCache(style, parsed.constants, path);
       if (!written.ok) {
         return { ok: true, degraded: true, style, cached: false, constants: parsed.constants, reason: written.reason };
       }

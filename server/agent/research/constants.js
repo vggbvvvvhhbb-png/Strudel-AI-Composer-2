@@ -16,7 +16,7 @@
 //    означает «фактов нет», а не «факты выдуманы».
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { z } from 'zod';
@@ -25,7 +25,28 @@ import { policyValue } from '../../prompts/policy.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../../..');
-const CACHE_FILE = join(root, 'data/style-constants.json');
+const DEFAULT_CACHE_FILE = join(root, 'data/style-constants.json');
+
+/**
+ * Путь к файлу кэша констант.
+ *
+ * ЗАЧЕМ НАСТРАИВАТЬ. Кэш — это рабочие знания машины, а не артефакт сборки.
+ * Путь задаётся переменной `STYLE_CONSTANTS_CACHE` — и это не удобство, а
+ * страховка: тесты раньше удаляли боевой `data/style-constants.json`, то есть
+ * прогон `npm test` стирал всё, что накопил живой ресёрч. Теперь тест указывает
+ * свой временный файл, а рабочий кэш никто не трогает.
+ *
+ * @param {object} [env] окружение (по умолчанию process.env)
+ * @returns {string} абсолютный путь к файлу кэша
+ */
+export function cacheFilePath(env = process.env) {
+  const custom = env?.STYLE_CONSTANTS_CACHE;
+  if (typeof custom === 'string' && custom.trim()) {
+    const value = custom.trim();
+    return isAbsolute(value) ? value : join(root, value);
+  }
+  return DEFAULT_CACHE_FILE;
+}
 
 /**
  * Схема констант стиля.
@@ -91,13 +112,18 @@ export function parseConstants(payload) {
 }
 
 /**
- * Кэш констант стилей. Файл в data/: переживает перезапуск, виден в репозитории
- * и не раздувает код.
+ * Кэш констант стилей. Файл в data/: переживает перезапуск и не раздувает код.
+ *
+ * Кэш машинно-локальный и в git не идёт (см. .gitignore): факты ресёрча,
+ * собранные на одной машине, не должны выдаваться другой как свежие.
+ *
+ * @param {string} [path] путь к файлу (по умолчанию — рабочий кэш)
+ * @returns {object}
  */
-export function readConstantsCache() {
+export function readConstantsCache(path = cacheFilePath()) {
   try {
-    if (!existsSync(CACHE_FILE)) return {};
-    const parsed = JSON.parse(readFileSync(CACHE_FILE, 'utf8'));
+    if (!existsSync(path)) return {};
+    const parsed = JSON.parse(readFileSync(path, 'utf8'));
     return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
     // Повреждённый кэш — не повод падать: факты просто придётся собрать заново.
@@ -108,10 +134,11 @@ export function readConstantsCache() {
 /**
  * Константы стиля из кэша.
  * @param {string} style
+ * @param {string} [path] путь к файлу кэша
  * @returns {object|null}
  */
-export function cachedConstants(style) {
-  const cache = readConstantsCache();
+export function cachedConstants(style, path = cacheFilePath()) {
+  const cache = readConstantsCache(path);
   const entry = cache[styleKey(style)];
   if (!entry || typeof entry !== 'object') return null;
   // Из кэша тоже проверяем: старый или подправленный файл не должен проходить
@@ -125,20 +152,21 @@ export function cachedConstants(style) {
  *
  * @param {string} style
  * @param {object} constants
+ * @param {string} [path] путь к файлу кэша
  * @returns {{ok:boolean, reason?:string}}
  */
-export function writeConstantsCache(style, constants) {
+export function writeConstantsCache(style, constants, path = cacheFilePath()) {
   const parsed = ResearchConstantsSchema.safeParse(constants);
   if (!parsed.success) return { ok: false, reason: 'константы не прошли схему — в кэш не пишем' };
-  const cache = readConstantsCache();
+  const cache = readConstantsCache(path);
   cache[styleKey(style)] = {
     style: String(style ?? '').trim(),
     constants: parsed.data,
     updatedAt: new Date().toISOString(),
   };
   try {
-    mkdirSync(dirname(CACHE_FILE), { recursive: true });
-    writeFileSync(CACHE_FILE, `${JSON.stringify(cache, null, 2)}\n`, 'utf8');
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify(cache, null, 2)}\n`, 'utf8');
     return { ok: true };
   } catch (err) {
     return { ok: false, reason: `кэш не записан: ${err?.message || err}` };
