@@ -7,6 +7,7 @@
 import { plannerInstruction, modeById } from './modes.js';
 import { toolManifest } from './tools.js';
 import { monumental } from '../prompts.js';
+import { cachedStyleBlock } from './research/cache-probe.js';
 
 /**
  * Слои системного промта «MAXIMUM QUALITY» для режима.
@@ -57,6 +58,11 @@ export function nativeMessages({ mode, prompt, history = [], context = {} }) {
   const contextText = context?.code
     ? `\nТекущий трек в студии (код):\n${String(context.code).slice(0, 1200)}\n`
     : '';
+  // Кэш стиля: если стиль уже исследован, константы достаются сразу, а не
+  // после повторного поиска в интернете (§2, D-170).
+  const cacheText = context?.cachedStyle
+    ? `\n${cachedStyleBlock(context.cachedStyle)}\n`
+    : '';
 
   const system = [
     'Ты — помощник-композитор Strudel AI Composer. У тебя есть инструменты:',
@@ -78,6 +84,7 @@ export function nativeMessages({ mode, prompt, history = [], context = {} }) {
     '',
     instruction,
     contextText,
+    cacheText,
   ].join('\n');
 
   return [
@@ -106,6 +113,9 @@ export function plannerMessages({ mode, prompt, tools = null, context = {}, hist
 
   const contextText = context?.code
     ? `\nТекущий трек в студии (код):\n${String(context.code).slice(0, 1200)}\n`
+    : '';
+  const cacheText = context?.cachedStyle
+    ? `\n${cachedStyleBlock(context.cachedStyle)}\n`
     : '';
 
   return [
@@ -137,6 +147,7 @@ export function plannerMessages({ mode, prompt, tools = null, context = {}, hist
         'Доступные инструменты:',
         toolText,
         contextText,
+        cacheText,
         historyText(history),
       ].join('\n'),
     },
@@ -152,7 +163,7 @@ export function plannerMessages({ mode, prompt, tools = null, context = {}, hist
  * @param {{mode:string, prompt:string, plan:object, observations:Array, history?:Array}} options
  * @returns {Array<{role:string, content:string}>}
  */
-export function answerMessages({ mode, prompt, plan, observations, history = [] }) {
+export function answerMessages({ mode, prompt, plan, observations, history = [], cachedStyle = null }) {
   const observationText = observations.length
     ? observations
       .map((obs) => {
@@ -163,6 +174,7 @@ export function answerMessages({ mode, prompt, plan, observations, history = [] 
       })
       .join('\n\n')
     : 'Инструменты не вызывались.';
+  const cacheText = cachedStyle ? `\n${cachedStyleBlock(cachedStyle)}\n` : '';
 
   return [
     {
@@ -201,6 +213,7 @@ export function answerMessages({ mode, prompt, plan, observations, history = [] 
         '',
         'Наблюдения:',
         observationText,
+        cacheText,
         '',
         'Ответь по этим данным.',
       ].join('\n'),

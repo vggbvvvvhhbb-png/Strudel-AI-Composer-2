@@ -99,6 +99,13 @@ export function factsFromResult(tool, result) {
     const hits = result.hits ?? result.banks ?? [];
     facts.empty = !Array.isArray(hits) || hits.length === 0;
   }
+  if (tool === 'style_constants') {
+    // Откуда взялись константы — из кэша или только что записаны. Это разные
+    // ситуации для пользователя: «из кэша» — работа не повторяется.
+    facts.fromCache = Boolean(result.cached);
+    facts.hasConstants = Boolean(result.constants);
+    facts.style = result.style ?? null;
+  }
   if (Array.isArray(result.qaErrorCodes) && result.qaErrorCodes.length) {
     facts.qaErrorCodes = result.qaErrorCodes;
   }
@@ -122,6 +129,12 @@ export function sourcesFromResult(tool, result) {
   }
   if (tool === 'web_fetch') {
     return typeof result.source === 'string' && result.source ? [result.source] : [];
+  }
+  if (tool === 'style_constants') {
+    // Источники констант — реально посещённые URL: модель положила их в кэш
+    // после ресёрча, и §7.6 разрешает показывать именно их.
+    const sources = result.constants?.sources;
+    return Array.isArray(sources) ? sources.filter((url) => typeof url === 'string' && url) : [];
   }
   return [];
 }

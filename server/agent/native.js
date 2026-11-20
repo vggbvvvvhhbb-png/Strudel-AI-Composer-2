@@ -22,6 +22,8 @@
 import { runTool, toolApiSchemas } from './tools.js';
 import { nativeMessages } from './prompts.js';
 import { factsFromResult, sourcesFromResult } from './answer/protocol.js';
+import { matchCachedStyle, cachedStyleSummary } from './research/cache-probe.js';
+import { cacheFilePath } from './research/constants.js';
 
 /**
  * Результат инструмента в виде строки для переписки с моделью.
@@ -40,6 +42,12 @@ function toolResultText(result) {
     reason: result.reason ?? null,
   };
   if (result.style) payload.style = result.style;
+  // Константы стиля — это и есть результат инструмента. Без них модель
+  // получала «ok: true» и ничего: инструмент отработал, а пользы ноль.
+  // `cached` отвечает, откуда взялись константы — из кэша или только что
+  // записаны (D-169).
+  if (result.cached !== undefined) payload.cached = Boolean(result.cached);
+  if (result.constants) payload.constants = result.constants;
   if (result.parts) payload.parts = result.parts;
   if (result.sections) payload.sections = result.sections;
   if (result.usedFallback !== undefined) payload.usedFallback = result.usedFallback;
@@ -105,7 +113,25 @@ export async function* runNativeAgent({
   // пользователь должен услышать (§5), а не узнать об их отсутствии по
   // тишине.
   const deniedTools = [];
-  const messages = nativeMessages({ mode: mode.id, prompt, history, context: { code: currentCode } });
+  // Сверка с кэшем ДО первого обращения к модели: стиль, который уже
+  // исследован, не должен оплачиваться вторым поиском (§2, D-170).
+  const cachedStyle = matchCachedStyle(prompt, { path: cacheFilePath(env) });
+  const messages = nativeMessages({
+    mode: mode.id,
+    prompt,
+    history,
+    context: { code: currentCode, cachedStyle },
+  });
+
+  if (cachedStyle) {
+    yield {
+      type: 'cache_hit',
+      style: cachedStyle.style,
+      updatedAt: cachedStyle.updatedAt ?? null,
+      sources: cachedStyle.constants?.sources ?? [],
+      summary: cachedStyleSummary(cachedStyle),
+    };
+  }
 
   let index = 0;
   let planSent = false;
@@ -292,6 +318,7 @@ export async function* runNativeAgent({
     degradedTools,
     deniedTools,
     bag,
+    cachedStyle,
     toolsUsed: observations.map((obs) => obs.tool),
   };
 }
@@ -334,6 +361,14 @@ function summarizeNative(tool, result) {
   if (tool === 'edit_ir') {
     const delta = result.delta ?? {};
     return `трансформ ${result.transform}: оценка ${delta.scoreBefore} → ${delta.scoreAfter}`;
+  }
+  if (tool === 'style_constants') {
+    if (!result.ok) return result.reason ?? 'констант нет';
+    const c = result.constants ?? {};
+    const bpm = Array.isArray(c.bpm_range) ? `${c.bpm_range[0]}–${c.bpm_range[1]}` : '—';
+    return `константы стиля «${result.style}» ${result.cached ? 'из кэша' : 'записаны'}: `
+      + `${c.genre ?? '—'}, BPM ${bpm}, ключ ${c.typical_key ?? '—'}, `
+      + `уверенность ${c.confidence ?? '—'}, источников ${(c.sources ?? []).length}`;
   }
   if (tool === 'web_search') {
     if (!result.available) return `интернет недоступен: ${result.reason}`;

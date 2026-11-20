@@ -37,6 +37,8 @@ import { runNativeAgent } from './native.js';
 import { catalogVersion } from './library.js';
 import { TtlLruCache, cacheKey, isCacheable } from './cache.js';
 import { finalizeAnswer, renderDeterministicAnswer } from './answer/finalize.js';
+import { matchCachedStyle } from './research/cache-probe.js';
+import { cacheFilePath } from './research/constants.js';
 import { factsFromResult, sourcesFromResult } from './answer/protocol.js';
 
 const { completeChat, streamChat } = llm;
@@ -133,6 +135,14 @@ function summarize(tool, result) {
   if (tool === 'edit_ir') {
     const delta = result.delta ?? {};
     return `трансформ ${result.transform}: оценка ${delta.scoreBefore} → ${delta.scoreAfter}, темп ${delta.bpmBefore} → ${delta.bpmAfter}`;
+  }
+  if (tool === 'style_constants') {
+    if (!result.ok) return result.reason ?? 'констант нет';
+    const c = result.constants ?? {};
+    const bpm = Array.isArray(c.bpm_range) ? `${c.bpm_range[0]}–${c.bpm_range[1]}` : '—';
+    return `константы стиля «${result.style}» ${result.cached ? 'из кэша' : 'записаны'}: `
+      + `${c.genre ?? '—'}, BPM ${bpm}, ключ ${c.typical_key ?? '—'}, `
+      + `уверенность ${c.confidence ?? '—'}, источников ${(c.sources ?? []).length}`;
   }
   if (tool === 'web_search') {
     if (!result.available) return `интернет недоступен: ${result.reason}`;
@@ -284,6 +294,9 @@ export async function* runAgent({
   fetchImpl,
 } = {}) {
   const mode = modeById(requestedMode || detectMode(prompt));
+  // Сверка с кэшем стиля: стиль, который уже исследован, не исследуется
+  // заново ни нативным, ни текстовым путём (§2, D-170).
+  const cachedStyle = matchCachedStyle(prompt, { path: cacheFilePath(env) });
   const guard = new SessionGuard({
     maxSteps: mode.maxSteps,
     maxToolCalls: mode.maxToolCalls,
@@ -459,7 +472,7 @@ export async function* runAgent({
         mode: mode.id,
         prompt,
         tools: mode.tools,
-        context: { code: currentCode },
+        context: { code: currentCode, cachedStyle },
         history,
       }),
       temperature: 0.1,
@@ -667,7 +680,7 @@ export async function* runAgent({
       // Сообщения сохраняем: по ним же считаем оценку токенов, когда
       // провайдер не отдал счётчики. Оценка по голому запросу занижала бы
       // расход в разы: в промпте есть план и все наблюдения.
-      const messages = answerMessages({ mode: mode.id, prompt, plan, observations, history });
+      const messages = answerMessages({ mode: mode.id, prompt, plan, observations, history, cachedStyle });
       answerMessagesText = JSON.stringify(messages);
       const stream = streamChat({
         messages,
