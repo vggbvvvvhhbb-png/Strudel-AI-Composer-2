@@ -109,6 +109,12 @@ export function factsFromResult(tool, result) {
   if (Array.isArray(result.qaErrorCodes) && result.qaErrorCodes.length) {
     facts.qaErrorCodes = result.qaErrorCodes;
   }
+  if (tool === 'audio_acceptance') {
+    // Приёмка — измерение, а не мнение: её результат идёт в чек-лист §8 и в
+    // секцию «Приёмка» ответа. Без неё пункт остаётся «нет данных».
+    facts.acceptance = result.acceptance ?? null;
+    facts.acceptancePassed = result.passed ?? null;
+  }
   return facts;
 }
 

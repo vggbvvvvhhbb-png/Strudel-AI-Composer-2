@@ -15,6 +15,7 @@
 
 import { parseAnswer, renderAnswer, validateAnswer, runChecklist } from './contract.js';
 import { collectNotices } from './protocol.js';
+import { summarizeAcceptance } from '../audio/acceptance.js'; './protocol.js';
 
 /**
  * Ответ без модели, собранный по контракту §7.
@@ -26,9 +27,11 @@ import { collectNotices } from './protocol.js';
  * @param {{goal?:string, observations?:Array, notices?:Array}} options
  * @returns {string}
  */
-export function renderDeterministicAnswer({ goal = '', observations = [], notices = [] } = {}) {
+export function renderDeterministicAnswer({ goal = '', observations = [], notices = [], acceptance = null } = {}) {
   const sections = {};
-  if (goal) sections['Обоснование'] = `План: ${goal}`;
+  // Происхождение плана помечено: он собран по правилам, а не моделью, —
+  // это «оценка» (§7.1), и без пометки чек-лист счёл бы обоснование мнением.
+  if (goal) sections['Обоснование'] = `План: ${goal} (оценка: план собран по правилам, без модели).`;
 
   const codeBlocks = (observations ?? [])
     .filter((observation) => observation?.code)
@@ -53,6 +56,10 @@ export function renderDeterministicAnswer({ goal = '', observations = [], notice
     .filter((observation) => Array.isArray(observation.sources))
     .flatMap((observation) => observation.sources);
   if (urls.length) sections['Источники'] = [...new Set(urls)].join('\n');
+
+  // Приёмка: измерение есть — пишем его числами. Измерения нет — секции не
+  // будет: «нет данных» должно быть видно, а не заменено пустотой.
+  if (acceptance) sections['Приёмка'] = summarizeAcceptance(acceptance);
 
   sections['Правки'] = 'Скажи, что поправить («сделай бас теплее») — точечная правка, без перегенерации.';
   return renderAnswer(sections);
@@ -93,39 +100,59 @@ export function finalizeAnswer({
   const allSources = sources.length
     ? sources
     : observations.flatMap((observation) => observation?.sources ?? []);
-  const contract = validateAnswer(text, { mode, sources: allSources, code, acceptance });
-  const checklist = runChecklist({ text, code, spec, errors, acceptance, mode, sources: allSources });
 
-  // Ответ без модели собирается по контракту целиком.
-  if (answerSource === 'observations') {
-    const rendered = renderDeterministicAnswer({ goal, observations, notices });
-    return { text: rendered, addition: '', notices, contract, checklist };
-  }
-
-  // Протокол отказов дописывается только тем, чего в ответе нет: если агент
-  // уже сказал «интернет недоступен» своими словами, вторая та же фраза не
-  // нужна.
-  const lower = text.toLowerCase();
-  const missing = notices.filter((notice) => !lower.includes(notice.phrase.slice(0, 24).toLowerCase()));
-  const hardErrors = contract.filter((finding) => finding.severity === 'error');
-  const failedChecks = checklist.findings.filter((finding) => finding.status === 'fail');
-
+  // 1. Текст, который увидит пользователь.
+  //
   // Ответ модели сохраняется ДОСЛОВНО: к нему добавляется блок в конце.
   // Пересборка по секциям теряла бы текст до первого заголовка и любые
   // заголовки, которых нет в контракте.
-  const additions = [];
-  if (missing.length) {
-    additions.push(`Протокол отказов: ${missing.map((notice) => notice.text).join('; ')}`);
+  let baseText = text;
+  let addition = '';
+  if (answerSource === 'observations') {
+    // Ответ без модели собирается по контракту целиком.
+    baseText = renderDeterministicAnswer({ goal, observations, notices, acceptance });
+  } else {
+    // Протокол отказов дописывается только тем, чего в ответе нет: если
+    // агент уже сказал «интернет недоступен» своими словами, вторая та же
+    // фраза не нужна.
+    const lower = text.toLowerCase();
+    const missing = notices.filter((notice) => !lower.includes(notice.phrase.slice(0, 24).toLowerCase()));
+    const additions = [];
+    if (missing.length) {
+      additions.push(`Протокол отказов: ${missing.map((notice) => notice.text).join('; ')}`);
+    }
+    // Приёмка измерена, но модель не написала секцию «Приёмка» — дописываем
+    // её измерением. Текст модели при этом не трогаем: добавляется блок, а
+    // не переписывается ответ.
+    if (acceptance) {
+      const { sections } = parseAnswer(text);
+      if (!String(sections['Приёмка'] ?? '').trim()) {
+        additions.push(`## Приёмка\n${summarizeAcceptance(acceptance)}`);
+      }
+    }
+    addition = additions.length ? `\n\n---\n${additions.join('\n\n')}` : '';
+    baseText = `${text}${addition}`;
   }
-  if (hardErrors.length || failedChecks.length) {
+
+  // 2. Контракт и чек-лист — ПО ДОСТАВЛЕННОМУ ТЕКСТУ.
+  //
+  // Замечание должно описывать то, что пользователь увидит. Проверять текст
+  // модели было бы нечестно: если секцию «Приёмка» дописало измерение, в
+  // ответе она есть, и «секция не заполнена» — ложь.
+  const contract = validateAnswer(baseText, { mode, sources: allSources, code, acceptance });
+  const checklist = runChecklist({ text: baseText, code, spec, errors, acceptance, mode, sources: allSources });
+
+  // 3. Честная оговорка — по нарушениям контракта и чек-листа.
+  const hardErrors = contract.filter((finding) => finding.severity === 'error');
+  const failedChecks = checklist.findings.filter((finding) => finding.status === 'fail');
+  if (answerSource !== 'observations' && (hardErrors.length || failedChecks.length)) {
     const lines = [
       ...hardErrors.map((finding) => `• ${finding.detail}`),
       ...failedChecks.map((finding) => `• ${finding.title}: ${finding.detail}`),
     ];
-    additions.push(`Честная оговорка:\n${lines.join('\n')}`);
+    const block = `\n\n---\nЧестная оговорка:\n${lines.join('\n')}`;
+    return { text: `${baseText}${block}`, addition: `${addition}${block}`, notices, contract, checklist };
   }
-  const addition = additions.length ? `\n\n---\n${additions.join('\n\n')}` : '';
-  const finalText = `${text}${addition}`;
 
-  return { text: finalText, addition, notices, contract, checklist };
+  return { text: baseText, addition, notices, contract, checklist };
 }

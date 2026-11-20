@@ -69,6 +69,12 @@ function toolResultText(result) {
   if (result.text) payload.text = String(result.text).slice(0, 2000);
   if (result.hits) payload.hits = result.hits.slice(0, 5);
   if (result.reference) payload.reference = result.reference;
+  // Приёмка: модель должна написать секцию «Приёмка» по этим числам, а не
+  // по памяти. Значения — те, что измерены (громкость, пик, клиппинг,
+  // повторяемость) и коды проверок.
+  if (result.acceptance) payload.acceptance = result.acceptance;
+  if (Array.isArray(result.qaErrorCodes)) payload.qaErrorCodes = result.qaErrorCodes;
+  if (Array.isArray(result.qaWarningCodes)) payload.qaWarningCodes = result.qaWarningCodes;
   return JSON.stringify(payload);
 }
 
@@ -375,6 +381,20 @@ function summarizeNative(tool, result) {
     return `константы стиля «${result.style}» ${result.cached ? 'из кэша' : 'записаны'}: `
       + `${c.genre ?? '—'}, BPM ${bpm}, ключ ${c.typical_key ?? '—'}, `
       + `уверенность ${c.confidence ?? '—'}, источников ${(c.sources ?? []).length}`;
+  }
+  if (tool === 'audio_acceptance') {
+    if (!result.ok) return result.reason ?? 'приёмку измерить не удалось';
+    const a = result.acceptance ?? {};
+    const m = a.metrics ?? {};
+    const lufs = Number.isFinite(m.lufsI) ? `${m.lufsI} LUFS-I` : 'нет данных';
+    const peak = Number.isFinite(m.truePeakDbtp) ? `${m.truePeakDbtp} dBTP` : 'нет данных';
+    const repeat = a.repeatability
+      ? `Δ ${a.repeatability.lufsDeltaDb} LU (${a.repeatability.passed ? 'пройдена' : 'НЕ пройдена'})`
+      : 'не измерена';
+    return `приёмка ${a.passed ? 'пройдена' : 'НЕ пройдена'}: ${lufs}, true peak ${peak}, `
+      + `клиппинг ${m.clipCount ?? '—'}, повторяемость ${repeat}; `
+      + `ошибки: ${(a.errorCodes ?? []).join(', ') || 'нет'}; `
+      + `предупреждения: ${(a.warningCodes ?? []).join(', ') || 'нет'}`;
   }
   if (tool === 'web_search') {
     if (!result.available) return `интернет недоступен: ${result.reason}`;

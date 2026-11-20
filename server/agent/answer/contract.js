@@ -305,10 +305,22 @@ export function runChecklist(context = {}) {
     errors.length ? `ошибки валидации: ${errors.slice(0, 2).join('; ')}` : (code ? 'валидация без ошибок' : 'кода не было'));
 
   // 8. Этап 8 — приёмка по измерениям.
+  //
+  // Три честных состояния: «пройдено» (измерения есть, error-кодов нет),
+  // «не пройдено» (есть error-коды) и «нет данных» (приёмку не мерили).
+  // Повторяемость — часть приёмки (§Этап 8 промта, п. 2): если она не
+  // измерена, говорить «пройдено» рано, и это видно в детале пункта.
   if (context.acceptance) {
     const failed = Array.isArray(context.acceptance.errorCodes) ? context.acceptance.errorCodes : [];
+    const repeatability = context.acceptance.repeatability ?? null;
+    const repeatabilityNote = repeatability
+      ? `, повторяемость ${repeatability.lufsDeltaDb} LU (${repeatability.passed ? 'пройдена' : 'НЕ пройдена'})`
+      : ', повторяемость не измерена';
     add('acceptance', 'Этап 8 пройден: repeatability passed, error-кодов нет, приёмка по коридорам',
-      failed.length ? 'fail' : 'ok', failed.length ? `error-коды: ${failed.join(', ')}` : 'приёмка по измерениям пройдена');
+      failed.length ? 'fail' : 'ok',
+      failed.length
+        ? `error-коды: ${failed.join(', ')}`
+        : `приёмка по измерениям пройдена${repeatabilityNote}`);
   } else {
     add('acceptance', 'Этап 8 пройден', 'no-data', 'приёмка звука в этом ответе не измерялась');
   }

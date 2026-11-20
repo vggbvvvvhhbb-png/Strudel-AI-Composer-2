@@ -37,6 +37,7 @@ import { runNativeAgent } from './native.js';
 import { catalogVersion } from './library.js';
 import { TtlLruCache, cacheKey, isCacheable } from './cache.js';
 import { finalizeAnswer, renderDeterministicAnswer } from './answer/finalize.js';
+import { validateAnswer, runChecklist } from './answer/contract.js';
 import { matchCachedStyle, cachedStyleSummary } from './research/cache-probe.js';
 import { cacheFilePath } from './research/constants.js';
 import { factsFromResult, sourcesFromResult } from './answer/protocol.js';
@@ -100,6 +101,27 @@ export function detectMode(prompt) {
 }
 
 /**
+ * Результат приёмки из наблюдений.
+ *
+ * Приёмку измеряет один инструмент (`audio_acceptance`). Берём последнее
+ * успешное измерение: если трек правили после замера, честнее сказать «нет
+ * данных», чем выдать приёмку старой версии. Поэтому измерение, у которого
+ * есть результат, и есть ответ; ошибки инструмента — это не измерение.
+ *
+ * @param {Array<{tool?:string, facts?:object}>} observations
+ * @returns {object|null}
+ */
+function acceptanceFromObservations(observations) {
+  let found = null;
+  for (const observation of observations ?? []) {
+    if (observation?.tool !== 'audio_acceptance') continue;
+    const acceptance = observation?.facts?.acceptance ?? null;
+    if (acceptance) found = acceptance;
+  }
+  return found;
+}
+
+/**
  * Короткое резюме результата инструмента — то, что уходит в наблюдение.
  * @param {string} tool
  * @param {object} result
@@ -143,6 +165,20 @@ function summarize(tool, result) {
     return `константы стиля «${result.style}» ${result.cached ? 'из кэша' : 'записаны'}: `
       + `${c.genre ?? '—'}, BPM ${bpm}, ключ ${c.typical_key ?? '—'}, `
       + `уверенность ${c.confidence ?? '—'}, источников ${(c.sources ?? []).length}`;
+  }
+  if (tool === 'audio_acceptance') {
+    if (!result.ok) return result.reason ?? 'приёмку измерить не удалось';
+    const a = result.acceptance ?? {};
+    const m = a.metrics ?? {};
+    const lufs = Number.isFinite(m.lufsI) ? `${m.lufsI} LUFS-I` : 'нет данных';
+    const peak = Number.isFinite(m.truePeakDbtp) ? `${m.truePeakDbtp} dBTP` : 'нет данных';
+    const repeat = a.repeatability
+      ? `Δ ${a.repeatability.lufsDeltaDb} LU (${a.repeatability.passed ? 'пройдена' : 'НЕ пройдена'})`
+      : 'не измерена';
+    return `приёмка ${a.passed ? 'пройдена' : 'НЕ пройдена'}: ${lufs}, true peak ${peak}, `
+      + `клиппинг ${m.clipCount ?? '—'}, повторяемость ${repeat}; `
+      + `ошибки: ${(a.errorCodes ?? []).join(', ') || 'нет'}; `
+      + `предупреждения: ${(a.warningCodes ?? []).join(', ') || 'нет'}`;
   }
   if (tool === 'web_search') {
     if (!result.available) return `интернет недоступен: ${result.reason}`;
@@ -361,6 +397,22 @@ export async function* runAgent({
     const key = cacheKey({ question: prompt, mode: mode.id, catalogVersion: catalogVersion() });
     const cached = cacheable ? answerCache.get(key) : null;
     if (cached && typeof cached === 'object') {
+      // Кэшированный ответ — тот же текст, что видел пользователь, поэтому и
+      // контракт с чек-листом считаем по нему: панель не должна показывать
+      // «нет данных» там, где пункт был проверен.
+      const cachedContract = validateAnswer(cached.answer ?? '', {
+        mode: mode.id,
+        sources: [],
+        code: cached.code ?? null,
+      });
+      const cachedChecklist = runChecklist({
+        text: cached.answer ?? '',
+        code: cached.code ?? null,
+        spec: cached.spec ?? null,
+        errors: [],
+        mode: mode.id,
+        sources: [],
+      });
       yield { type: 'text', text: cached.answer };
       yield { type: 'usage', tokens: 0, costUsd: 0, cached: true, estimated: false, priceKnown: false };
       yield {
@@ -372,6 +424,8 @@ export async function* runAgent({
         toolsUsed: cached.toolsUsed ?? [],
         degraded: [],
         observations: [],
+        contract: cachedContract,
+        checklist: cachedChecklist,
         track: { code: cached.code ?? null, spec: cached.spec ?? null, ir: null },
         guard: guard.snapshot(),
       };
@@ -452,6 +506,7 @@ export async function* runAgent({
         code: bag.code ?? null,
         spec: bag.spec ?? null,
         deniedTools: nativeResult.deniedTools ?? [],
+        acceptance: acceptanceFromObservations(observations),
         answerSource: answer ? 'model' : 'observations',
       });
       answer = finalized.text;
@@ -468,7 +523,10 @@ export async function* runAgent({
       const estimate = measuredTokens > 0 ? null : estimateUsage(answer, prompt);
       const tokens = measuredTokens > 0 ? measuredTokens : estimate.promptTokens + estimate.completionTokens;
 
-      const usesMeasurements = observations.some((obs) => ['compose_spec', 'edit_ir', 'analyze_reference'].includes(obs.tool));
+      // Ответ с измерением в кэш не кладём: числа приёмки устаревают, а
+      // кэшированный ответ показывал бы их как свежие. Приёмка — измерение
+      // ровно в том смысле, как «usesMeasurements» для остальных инструментов.
+      const usesMeasurements = observations.some((obs) => ['compose_spec', 'edit_ir', 'analyze_reference', 'audio_acceptance'].includes(obs.tool));
       if (cacheable && !usesMeasurements && answer.trim()) {
         answerCache.set(key, {
           answer,
@@ -495,6 +553,10 @@ export async function* runAgent({
         toolsUsed: nativeResult.toolsUsed ?? [],
         degraded: degradedTools,
         observations,
+        // Контракт §7 и чек-лист §8 — в обоих путях одинаково: панель и
+        // потребитель видят, что проверено, а что осталось «нет данных».
+        contract: finalized.contract,
+        checklist: finalized.checklist,
         track: {
           code: nativeResult.bag?.code ?? null,
           spec: nativeResult.bag?.spec ?? null,
@@ -702,7 +764,7 @@ export async function* runAgent({
   });
   for (const event of composed) yield event;
 
-  const usesMeasurements = observations.some((obs) => ['compose_spec', 'edit_ir', 'analyze_reference'].includes(obs.tool));
+  const usesMeasurements = observations.some((obs) => ['compose_spec', 'edit_ir', 'analyze_reference', 'audio_acceptance'].includes(obs.tool));
   const cacheable = isCacheable({ hasHistory: history.length > 0, usesMeasurements });
   const key = cacheKey({ question: prompt, mode: mode.id, catalogVersion: catalogVersion() });
 
@@ -711,8 +773,10 @@ export async function* runAgent({
   let answerMessagesText = '';
   if (cacheable) {
     const cached = answerCache.get(key);
-    if (cached && typeof cached === 'string') {
-      answer = cached;
+    // Форма записи — объект (как у нативного пути): строка скрывала бы код
+    // и спеку трека, а по ним чек-лист и панель понимают, что за ответ.
+    if (cached && typeof cached === 'object' && typeof cached.answer === 'string') {
+      answer = cached.answer;
       answerSource = 'cache';
     }
   }
@@ -754,7 +818,14 @@ export async function* runAgent({
       });
     }
     if (answerSource === 'model' && cacheable && answer.trim()) {
-      answerCache.set(key, answer);
+      // Форма записи — та же, что у нативного пути: кэш читает только
+      // нативный путь, и строка вместо объекта была бы мёртвой записью.
+      answerCache.set(key, {
+        answer,
+        code: bag.code ?? null,
+        spec: bag.spec ?? null,
+        toolsUsed: observations.map((obs) => obs.tool),
+      });
     }
     const after = usageSummary();
     const measuredTokens = after.totalTokens - before.totalTokens;
@@ -790,6 +861,7 @@ export async function* runAgent({
     code: bag.code ?? null,
     spec: bag.spec ?? null,
     deniedTools,
+    acceptance: acceptanceFromObservations(observations),
     answerSource: answerSource === 'observations' ? 'observations' : 'model',
   });
   if (answerSource === 'observations') {

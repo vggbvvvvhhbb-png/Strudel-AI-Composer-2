@@ -198,6 +198,7 @@ tools:
     - web_fetch
     - compose_spec
     - compile
+    - audio_acceptance
     - expand_plan
     - edit_part
     - edit_ir
@@ -216,10 +217,10 @@ tools:
     - rag_search
     - deep_music_research
   mode_tools:
-    composer: [web_search, web_fetch, library_search, style_constants, analyze_reference, compose_spec, compile, usage_report] # измерено: server/agent/modes.js
-    director: [library_search, edit_ir, usage_report] # измерено: server/agent/modes.js
+    composer: [web_search, web_fetch, library_search, style_constants, analyze_reference, compose_spec, compile, audio_acceptance, usage_report] # измерено: server/agent/modes.js
+    director: [library_search, edit_ir, audio_acceptance, usage_report] # измерено: server/agent/modes.js
     research: [web_search, web_fetch, library_search, style_constants] # измерено: server/agent/modes.js
-    hunter: [freesound_search, sample_passport, pool_search, library_search, compose_spec, compile, usage_report] # измерено: server/agent/modes.js
+    hunter: [freesound_search, sample_passport, pool_search, library_search, compose_spec, compile, audio_acceptance, usage_report] # измерено: server/agent/modes.js
     chat: []
   composer_max_steps: 12          # измерено: server/agent/modes.js (живой прогон гейта A, 16.11.2026)
   director_max_steps: 6            # измерено: server/agent/modes.js

@@ -40,6 +40,7 @@ import { specFromPlan } from '../../src/music/expand.js';
 import { applyPartEdit, PART_OPS } from '../../src/music/part-edit.js';
 import { TrackSpecSchema } from '../../src/schemas/track-spec.schema.js';
 import { schemaShape, zodToJsonSchema } from './json-schema.js';
+import { acceptTrack, summarizeAcceptance } from './audio/acceptance.js';
 import { createDaemonClient } from '../../local/client.mjs';
 import { referenceTimbres } from '../music/compose/reference-plan.js';
 import {
@@ -646,6 +647,60 @@ export const TOOLS = [
         candidates,
         ...(candidates.length ? {} : { reason: 'подходящих пресетов нет: каталог мал или фильтры слишком узкие' }),
       };
+    },
+  },
+  {
+    id: 'audio_acceptance',
+    title: 'Приёмка звука',
+    description:
+      'Измеряет собранный трек и проверяет его по коридорам приёмки: рендер на сервере (тот же '
+      + 'движок Strudel) → мастер-цепь студии → метрики (громкость, true peak, клиппинг, '
+      + 'повторяемость) → проверки Audio QA. Возвращает error-коды (блокируют выдачу) и '
+      + 'предупреждения с командами исправления. Меряет первые N тактов: это фрагмент трека, '
+      + 'а не весь трек, и послойные метрики не измеряются.',
+    schema: z.object({
+      bars: z.number().int().min(1).max(32).default(16),
+      runs: z.number().int().min(1).max(2).default(2),
+    }),
+    slow: true,
+    async run(args, ctx) {
+      // Код трека: сперва собранная в этой сессии спека (она свежее кода из
+      // студии), иначе код текущего трека сессии.
+      const spec = ctx?.currentSpec ?? null;
+      const code = spec ? compileTrackSpec(spec) : (ctx?.currentCode ?? null);
+      if (!code) {
+        return {
+          ok: false,
+          degraded: false,
+          reason: 'нечего мерить: нет ни собранной спеки, ни кода трека в сессии — сначала compose_spec или compile',
+        };
+      }
+      const bpm = Number.isFinite(spec?.meta?.bpm) ? spec.meta.bpm : null;
+      try {
+        const acceptance = await acceptTrack({
+          code,
+          bars: args.bars,
+          bpm,
+          runs: args.runs,
+        });
+        return {
+          ok: true,
+          degraded: false,
+          passed: acceptance.passed,
+          acceptance,
+          // Коды ошибок: по ним протокол отказов (§5) требует не выдавать
+          // трек и говорить пользователю, что приёмка не пройдена.
+          qaErrorCodes: acceptance.errorCodes,
+          qaWarningCodes: acceptance.warningCodes,
+          summary: summarizeAcceptance(acceptance),
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          degraded: true,
+          reason: `приёмку измерить не удалось: ${err?.message || err}`,
+        };
+      }
     },
   },
   {

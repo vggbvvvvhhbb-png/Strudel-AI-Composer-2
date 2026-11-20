@@ -67,7 +67,7 @@ export const MODES = {
     // phonk drift, и сделай бит в этом стиле»: поиск, чтение, план, сборка.
     // Без веб-инструментов такой запрос обрезался бы на середине.
     monumental: 'full',
-    tools: ['web_search', 'web_fetch', 'library_search', 'style_constants', 'analyze_reference', 'compose_spec', 'compile', 'usage_report'],
+    tools: ['web_search', 'web_fetch', 'library_search', 'style_constants', 'analyze_reference', 'compose_spec', 'compile', 'audio_acceptance', 'usage_report'],
     instruction:
       'Собери трек по описанию. Если стиль мало знаком — сначала найди его (web_search) '
       + 'и прочитай страницу (web_fetch), затем подбери звуки и форму (library_search), '
@@ -90,7 +90,7 @@ export const MODES = {
     maxTokens: 3200,
     maxWallMs: 300_000,
     monumental: 'full',
-    tools: ['freesound_search', 'sample_passport', 'pool_search', 'library_search', 'compose_spec', 'compile', 'usage_report'],
+    tools: ['freesound_search', 'sample_passport', 'pool_search', 'library_search', 'compose_spec', 'compile', 'audio_acceptance', 'usage_report'],
     instruction:
       'Сначала найди звук (freesound_search): запрос — по описанию звука, лицензия — cc0 или by. '
       + 'Потом сними его паспорт (sample_passport) — измеренные признаки нужны, чтобы строить бит '
@@ -109,7 +109,7 @@ export const MODES = {
     maxTokens: 2400,
     maxWallMs: 240_000,
     monumental: 'full',
-    tools: ['library_search', 'edit_ir', 'usage_report'],
+    tools: ['library_search', 'edit_ir', 'audio_acceptance', 'usage_report'],
     instruction:
       'Правь существующий трек через типографированные операции (edit_ir): они меняют одну '
       + 'партию, не перегенерируя остальные. Перед правкой посмотри роли и возможности '
