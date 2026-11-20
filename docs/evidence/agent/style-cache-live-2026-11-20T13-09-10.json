@@ -1,0 +1,335 @@
+{
+  "checkedAt": "2026-11-20T13:16:37.151Z",
+  "probe": "цена повторного запроса стиля",
+  "mode": "live",
+  "style": "math rock",
+  "internet": "измерено: живой Exa, цена запроса взята из costDollars.total провайдера",
+  "passed": 10,
+  "total": 10,
+  "checks": [
+    {
+      "name": "первый запрос: поиск в интернете выполнен",
+      "ok": true,
+      "detail": "вызовов: 1, 1924.6 мс"
+    },
+    {
+      "name": "первый запрос: константы стиля записаны инструментом",
+      "ok": true,
+      "detail": "вызовов: 1, 1.7 мс"
+    },
+    {
+      "name": "цена первого поиска измерена провайдером",
+      "ok": true,
+      "detail": "$0.0070"
+    },
+    {
+      "name": "кэш стиля содержит запись",
+      "ok": true,
+      "detail": "math rock"
+    },
+    {
+      "name": "повторный запрос: кэш стиля найден до обращения к модели",
+      "ok": true,
+      "detail": "стиль «math rock» уже исследован: math rock, BPM 100–150, ключ minor or modal (уверенность: partial, источников: 2)"
+    },
+    {
+      "name": "повторный запрос: платного поиска НЕ было",
+      "ok": true,
+      "detail": "инструменты: compose_spec, compile"
+    },
+    {
+      "name": "цена повторного запроса: поиск $0",
+      "ok": true,
+      "detail": "$0.0000 против $0.0070 за первый"
+    },
+    {
+      "name": "LLM-расход второго запроса измерен",
+      "ok": true,
+      "detail": "$0.000567 (модель всё равно отвечает)"
+    },
+    {
+      "name": "контроль: другой стиль — платный поиск снова был",
+      "ok": true,
+      "detail": "$0.0070 (поиск работает, нулевая цена — это кэш)"
+    },
+    {
+      "name": "контроль: кэш пополнился вторым стилем",
+      "ok": true,
+      "detail": "math rock, ambient drone"
+    }
+  ],
+  "run1": {
+    "label": "первый запрос — стиль исследуется",
+    "prompt": "найди в интернете, что такое math rock, и сделай бит в этом стиле",
+    "httpStatus": 200,
+    "ms": 134180,
+    "eventTypes": [
+      "plan",
+      "tool_start",
+      "tool_end",
+      "text",
+      "usage",
+      "done"
+    ],
+    "tools": [
+      {
+        "id": "web_search",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 1924.6
+      },
+      {
+        "id": "library_search",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 1.1
+      },
+      {
+        "id": "web_fetch",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 1123.3
+      },
+      {
+        "id": "web_fetch",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 216.5
+      },
+      {
+        "id": "style_constants",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 1.7
+      },
+      {
+        "id": "library_search",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 0.8
+      },
+      {
+        "id": "compose_spec",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 16419.3
+      },
+      {
+        "id": "compile",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 0.5
+      }
+    ],
+    "toolIds": [
+      "web_search",
+      "library_search",
+      "web_fetch",
+      "web_fetch",
+      "style_constants",
+      "library_search",
+      "compose_spec",
+      "compile"
+    ],
+    "cacheHit": null,
+    "usage": {
+      "type": "usage",
+      "tokens": 142802,
+      "costUsd": 0.008234,
+      "requestCount": 9,
+      "estimated": false,
+      "priceKnown": true
+    },
+    "answerChars": 3745,
+    "degraded": [],
+    "stats": {
+      "searchCostUsd": 0.007,
+      "searchCalls": 1,
+      "llmCostUsd": 0.00823413,
+      "tokens": 142802,
+      "llmCalls": 9
+    }
+  },
+  "cacheKeysAfterRun1": [
+    "math rock"
+  ],
+  "run2": {
+    "label": "повторный запрос — стиль из кэша",
+    "prompt": "собери второй бит в стиле math rock, но спокойнее и в 90 bpm",
+    "httpStatus": 200,
+    "ms": 131112,
+    "eventTypes": [
+      "cache_hit",
+      "plan",
+      "tool_start",
+      "tool_end",
+      "text",
+      "usage",
+      "done"
+    ],
+    "tools": [
+      {
+        "id": "compose_spec",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 15194.9
+      },
+      {
+        "id": "compile",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 0.3
+      }
+    ],
+    "toolIds": [
+      "compose_spec",
+      "compile"
+    ],
+    "cacheHit": {
+      "style": "math rock",
+      "summary": "стиль «math rock» уже исследован: math rock, BPM 100–150, ключ minor or modal (уверенность: partial, источников: 2)"
+    },
+    "usage": {
+      "type": "usage",
+      "tokens": 61516,
+      "costUsd": 0.000567,
+      "requestCount": 4,
+      "estimated": false,
+      "priceKnown": true
+    },
+    "answerChars": 3626,
+    "degraded": [],
+    "stats": {
+      "searchCostUsd": 0.007,
+      "searchCalls": 1,
+      "llmCostUsd": 0.00880094,
+      "tokens": 204318,
+      "llmCalls": 13
+    }
+  },
+  "money": {
+    "searchCostUsdRun1": 0.007,
+    "searchCostUsdRun2": 0,
+    "searchSavedUsd": 0.007,
+    "llmCostUsdRun1": 0.008234,
+    "llmCostUsdRun2": 0.000567,
+    "searchCallsRun1": 1,
+    "searchCallsRun2": 0,
+    "searchCostUsdRun3": 0.007,
+    "controlStyle": "ambient drone"
+  },
+  "run3": {
+    "label": "контроль — другой стиль, поиск снова нужен",
+    "prompt": "найди в интернете, что такое ambient drone, и сделай бит в этом стиле",
+    "httpStatus": 200,
+    "ms": 180365,
+    "eventTypes": [
+      "plan",
+      "tool_start",
+      "tool_end",
+      "text",
+      "usage",
+      "done"
+    ],
+    "tools": [
+      {
+        "id": "web_search",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 1286.2
+      },
+      {
+        "id": "web_fetch",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 1022.9
+      },
+      {
+        "id": "web_fetch",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 521.7
+      },
+      {
+        "id": "web_fetch",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 745.6
+      },
+      {
+        "id": "library_search",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 0.7
+      },
+      {
+        "id": "style_constants",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 0.8
+      },
+      {
+        "id": "compose_spec",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 54298
+      },
+      {
+        "id": "compile",
+        "ok": true,
+        "degraded": false,
+        "reason": null,
+        "ms": 0.4
+      }
+    ],
+    "toolIds": [
+      "web_search",
+      "web_fetch",
+      "web_fetch",
+      "web_fetch",
+      "library_search",
+      "style_constants",
+      "compose_spec",
+      "compile"
+    ],
+    "cacheHit": null,
+    "usage": {
+      "type": "usage",
+      "tokens": 134874,
+      "costUsd": 0.00824,
+      "requestCount": 9,
+      "estimated": false,
+      "priceKnown": true
+    },
+    "answerChars": 4640,
+    "degraded": [],
+    "stats": {
+      "searchCostUsd": 0.014,
+      "searchCalls": 2,
+      "llmCostUsd": 0.01704099,
+      "tokens": 339192,
+      "llmCalls": 22
+    }
+  },
+  "serverLogTail": [
+    "Strudel AI Composer: http://127.0.0.1:3219",
+    "Провайдеры LLM: openai"
+  ]
+}

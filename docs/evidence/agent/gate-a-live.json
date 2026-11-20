@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-16T17:16:11.295Z",
+  "checkedAt": "2026-11-20T13:09:05.405Z",
   "gate": "A — помощник-агент",
   "mode": "live",
   "query": "найди в интернете, что такое phonk drift, и сделай бит в этом стиле",
@@ -20,7 +20,7 @@
     {
       "name": "выполнены поиск, сборка и компиляция",
       "ok": true,
-      "detail": "выполнено: web_search, web_fetch, web_fetch, library_search, library_search, library_search, library_search, library_search, compose_spec, compile"
+      "detail": "выполнено: web_search, web_fetch, web_fetch, library_search, library_search, style_constants, compose_spec, library_search, compile"
     },
     {
       "name": "поиск прошёл и вернул источники",
@@ -30,12 +30,12 @@
     {
       "name": "агент не упал и перешёл к сборке",
       "ok": true,
-      "detail": "инструментов выполнено: 10"
+      "detail": "инструментов выполнено: 9"
     },
     {
       "name": "трек собран: код получен",
       "ok": true,
-      "detail": "символов кода: 5939"
+      "detail": "символов кода: 1657"
     },
     {
       "name": "деградации нет: интернет отвечал",
@@ -45,7 +45,7 @@
     {
       "name": "usage отдаёт честное число токенов",
       "ok": true,
-      "detail": "токенов ≈ 77844 (оценка: false), цена измерена: true"
+      "detail": "токенов ≈ 115308 (оценка: false), цена измерена: true"
     },
     {
       "name": "панель агента видна на первом экране",
@@ -60,7 +60,7 @@
     {
       "name": "карточки вызовов инструментов видны",
       "ok": true,
-      "detail": "карточек: 7"
+      "detail": "карточек: 3"
     },
     {
       "name": "неудачных инструментов нет",
@@ -70,12 +70,12 @@
     {
       "name": "расход токенов виден в usage",
       "ok": true,
-      "detail": "Токенов: 60110 · Цена: $0.0076 · учтённых вызовов модели: 8"
+      "detail": "Токенов: 98042 · Цена: $0.0010 · учтённых вызовов модели: 6"
     },
     {
       "name": "панель честно говорит, что интернет доступен",
       "ok": true,
-      "detail": "Инструментов в режиме «Композитор»: 6. Интернет доступен."
+      "detail": "Инструментов в режиме «Композитор»: 8. Интернет доступен."
     },
     {
       "name": "ошибок в консоли нет",
@@ -85,12 +85,12 @@
     {
       "name": "источники из разных доменов (≥2)",
       "ok": true,
-      "detail": "домены: native-instruments.com, en.wikipedia.org, blog.soundtrap.com, vilarcorp.com, emastered.com"
+      "detail": "домены: native-instruments.com, en.wikipedia.org, blog.soundtrap.com, emastered.com, theconversation.com"
     },
     {
       "name": "страница прочитана: текст >500 символов",
       "ok": true,
-      "detail": "прочитано символов: 6000"
+      "detail": "прочитано символов: 9833"
     },
     {
       "name": "ответ агента ссылается на источник",
@@ -100,18 +100,18 @@
     {
       "name": "цена поиска измерена и записана в /api/stats",
       "ok": true,
-      "detail": "$0.0140"
+      "detail": "$0.0070"
     },
     {
       "name": "цена в пределах ночного бюджета",
       "ok": true,
-      "detail": "$0.0140 из $2.00"
+      "detail": "$0.0070 из $2.00"
     }
   ],
   "measured": {
     "timings": {
-      "apiCycleMs": 206433,
-      "panelWaitMs": 116501
+      "apiCycleMs": 115221,
+      "panelWaitMs": 212137
     },
     "server": {
       "httpStatus": 200,
@@ -130,7 +130,6 @@
         "tool_start",
         "tool_end",
         "tool_start",
-        "tool_end",
         "tool_end",
         "tool_start",
         "tool_end",
@@ -153,23 +152,23 @@
           "degraded": false,
           "reason": null,
           "chars": null,
-          "ms": 1650.6
+          "ms": 1590.3
         },
         {
           "tool": "web_fetch",
           "ok": true,
           "degraded": false,
           "reason": null,
-          "chars": 6000,
-          "ms": 1091.7
+          "chars": 9833,
+          "ms": 987.5
         },
         {
           "tool": "web_fetch",
           "ok": true,
           "degraded": false,
           "reason": null,
-          "chars": 6000,
-          "ms": 533.3
+          "chars": 775,
+          "ms": 473.4
         },
         {
           "tool": "library_search",
@@ -177,7 +176,7 @@
           "degraded": false,
           "reason": null,
           "chars": null,
-          "ms": 8.6
+          "ms": 1
         },
         {
           "tool": "library_search",
@@ -185,15 +184,23 @@
           "degraded": false,
           "reason": null,
           "chars": null,
-          "ms": 0.3
+          "ms": 7.7
         },
         {
-          "tool": "library_search",
+          "tool": "style_constants",
           "ok": true,
           "degraded": false,
           "reason": null,
           "chars": null,
-          "ms": 0.3
+          "ms": 2.1
+        },
+        {
+          "tool": "compose_spec",
+          "ok": true,
+          "degraded": false,
+          "reason": null,
+          "chars": null,
+          "ms": 27889.8
         },
         {
           "tool": "library_search",
@@ -204,52 +211,36 @@
           "ms": 0.2
         },
         {
-          "tool": "library_search",
-          "ok": false,
-          "degraded": false,
-          "reason": "инструмент library_search уже вызван 4 раз(а) — лимит 4",
-          "chars": null,
-          "ms": 0
-        },
-        {
-          "tool": "compose_spec",
-          "ok": true,
-          "degraded": false,
-          "reason": null,
-          "chars": null,
-          "ms": 79017.7
-        },
-        {
           "tool": "compile",
           "ok": true,
           "degraded": false,
           "reason": null,
           "chars": null,
-          "ms": 0.7
+          "ms": 0.5
         }
       ],
       "usage": {
         "type": "usage",
-        "tokens": 77844,
-        "costUsd": 0.007844,
-        "requestCount": 10,
+        "tokens": 115308,
+        "costUsd": 0.008006,
+        "requestCount": 8,
         "estimated": false,
         "priceKnown": true
       },
       "degraded": [],
-      "codeChars": 5939,
-      "answerChars": 6444
+      "codeChars": 1657,
+      "answerChars": 2902
     },
     "panel": {
       "planSteps": 1,
-      "toolCards": 7,
+      "toolCards": 3,
       "failed": 0,
-      "usage": "Токенов: 60110 · Цена: $0.0076 · учтённых вызовов модели: 8",
-      "summary": "Инструментов вызвано: 7. Режим: composer.",
+      "usage": "Токенов: 98042 · Цена: $0.0010 · учтённых вызовов модели: 6",
+      "summary": "Инструментов вызвано: 3. Режим: composer.",
       "applyButton": 1,
-      "services": "Инструментов в режиме «Композитор»: 6. Интернет доступен.",
-      "streamText": "lence], [8, BASS_4], [4, silence])._pianoroll() // role=bass\n$CHORDS: arrange([8, silence], [8, silence], [8, CHORDS_2], [4, silence], [8, CHORDS_4], [4, silence])._pianoroll() // role=chords\n$HATS: arrange([8, HATS_0], [8, HATS_1], [8, HATS_2], [4, silence], [8, HATS_4], [4, HATS_5])._scope() // role=hats\n$KICK: arrange([8, silence], [8, KICK_1], [8, KICK_2], [4, silence], [8, KICK_4], [4, silence])._scope() // role=kick\n$LEAD: arrange([8, silence], [8, silence], [8, LEAD_2], [4, silence], [8, LEAD_4], [4, silence])._pianoroll() // role=lead\n$PAD: arrange([8, silence], [8, silence], [8, silence], [4, PAD_3], [8, silence], [4, silence])._pianoroll() // role=pad\n$SNARE: arrange([8, silence], [8, silence], [8, SNARE_2], [4, silence], [8, SNARE_4], [4, silence])._scope() // role=snare\n$SUB: arrange([8, SUB_0], [8, SUB_1], [8, SUB_2], [4, silence], [8, SUB_4], [4, silence])._pianoroll() // role=sub\n$TEXTURE: arrange([8, TEXTURE_0], [8, silence], [8, silence], [4, TEXTURE_3], [8, silence], [4, TEXTURE_5])._pianoroll() // role=texture\n```Часть инструментов не дала данных: • compose_spec: Модель не ответила или ответила невалидно — спека собрана из библиотеки знаний.↓ Взять код в редактор",
-      "warnings": 1,
+      "services": "Инструментов в режиме «Композитор»: 8. Интернет доступен.",
+      "streamText": "_1: arrange([4, silence], [8, PERC_1_1], [8, PERC_1_2], [8, PERC_1_3], [4, silence])._scope() // role=perc\n$SNARE_1: arrange([4, SNARE_1_0], [8, SNARE_1_1], [8, SNARE_1_2], [8, SNARE_1_3], [4, SNARE_1_4])._scope() // role=snare\n$SUB_1: arrange([4, silence], [8, SUB_1_1], [8, SUB_1_2], [8, SUB_1_3], [4, silence])._pianoroll() // role=sub\n```\n\nИсточники исследования из кэша:\n- https://blog.soundtrap.com/how-to-produce-drift-phonk/\n- https://www.native-instruments.com/blogs/blog/phonk-music\n\n---\nЧестная оговорка:\n• URL «https://blog.soundtrap.com/how-to-produce-drift-phonk/» не вернулся ни одним инструментом.\n• URL «https://www.native-instruments.com/blogs/blog/phonk-music» не вернулся ни одним инструментом.\n• Орбиты разведены? Панорама в диапазоне? Сайдчейн через duckorbit?: несколько партий с room/delay без .orbit(n) — один delay и один reverb на орбиту\n• Все числа — измерения или честно помечены: в ответе есть числа без единой пометки происхождения\n• Формат ответа §7: URL «https://blog.soundtrap.com/how-to-produce-drift-phonk/» не вернулся ни одним инструментом.; URL «https://www.native-instruments.com/blogs/blog/phonk-music» не вернулся ни одним инструментом.↓ Взять код в редактор",
+      "warnings": 0,
       "panelVisible": true
     },
     "live": {
@@ -267,29 +258,29 @@
           "domain": "blog.soundtrap.com"
         },
         {
-          "url": "https://vilarcorp.com/phonk-vs-drift-phonk-vs-memphis-phonk/;",
-          "domain": "vilarcorp.com"
+          "url": "https://emastered.com/blog/what-is-drift-phonk;",
+          "domain": "emastered.com"
         },
         {
-          "url": "https://emastered.com/blog/what-is-drift-phonk",
-          "domain": "emastered.com"
+          "url": "https://theconversation.com/how-a-global-crisis-drift-racing-and-memphis-hip-hop-gave-us-phonk-the-music-of-the-tiktok-generation-224960",
+          "domain": "theconversation.com"
         }
       ],
       "domains": [
         "native-instruments.com",
         "en.wikipedia.org",
         "blog.soundtrap.com",
-        "vilarcorp.com",
-        "emastered.com"
+        "emastered.com",
+        "theconversation.com"
       ],
-      "readChars": 6000,
-      "searchCostUsd": 0.014,
-      "searchCalls": 2,
+      "readChars": 9833,
+      "searchCostUsd": 0.007,
+      "searchCalls": 1,
       "answerHasSource": true,
       "budget": {
         "limitUsd": 2,
         "callCap": 40,
-        "spentUsd": 0.014
+        "spentUsd": 0.007
       }
     },
     "serverLogTail": [
