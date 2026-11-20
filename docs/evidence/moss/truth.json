@@ -1,0 +1,59 @@
+{
+  "generated_by": "scripts/build-moss-bench.mjs",
+  "engine": "strudel-web (headless Chromium) — тот же движок, что в студии",
+  "note": "правда по темпу и ладу; модель эти данные не видит",
+  "files": {
+    ".scratch/moss-bench/bench-92bpm.wav": {
+      "bpm": 92,
+      "key": "C minor",
+      "key_aliases": [
+        "C minor",
+        "Cmin"
+      ],
+      "duration_s": 41.74,
+      "bars": 16,
+      "source": "scripts/build-moss-bench.mjs (спека → компилятор → рендер)",
+      "derivation": "бас c2, пад c3/eb3/g3/bb3 = C minor; бочка на каждой доле",
+      "code_sha256": "1fc880a3613661ff850546266b893018293238295aee023220d7aaa8a1dc48f0"
+    },
+    ".scratch/moss-bench/bench-120bpm.wav": {
+      "bpm": 120,
+      "key": "C minor",
+      "key_aliases": [
+        "C minor",
+        "Cmin"
+      ],
+      "duration_s": 32,
+      "bars": 16,
+      "source": "scripts/build-moss-bench.mjs (спека → компилятор → рендер)",
+      "derivation": "бас c2, пад c3/eb3/g3/bb3 = C minor; бочка на каждой доле",
+      "code_sha256": "5cc717e2145916ac261514f6a6f1080b82c5eba6b0f4af7ca994bb64158a3f70"
+    },
+    ".scratch/moss-bench/bench-140bpm.wav": {
+      "bpm": 140,
+      "key": "C minor",
+      "key_aliases": [
+        "C minor",
+        "Cmin"
+      ],
+      "duration_s": 27.43,
+      "bars": 16,
+      "source": "scripts/build-moss-bench.mjs (спека → компилятор → рендер)",
+      "derivation": "бас c2, пад c3/eb3/g3/bb3 = C minor; бочка на каждой доле",
+      "code_sha256": "cf759e38608b7f1ee7be0e485803acb5dc4690a83cfa7749e31b255ef45841a3"
+    },
+    "public/demo/preview.wav": {
+      "bpm": 120,
+      "key": "C minor",
+      "key_aliases": [
+        "C minor",
+        "Cmin"
+      ],
+      "duration_s": 4,
+      "bars": 2,
+      "source": "public/demo/preview.wav (npm run build:demo)",
+      "derivation": "исходник demo/preview.js: setCpm(120), ноты c4, eb4, g4, bb4 = C minor",
+      "note": "короткий клип без ударных: на нём модель отвечает нестабильно — это часть замера"
+    }
+  }
+}

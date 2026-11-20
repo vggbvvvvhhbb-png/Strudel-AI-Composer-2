@@ -31,14 +31,27 @@ const projectRoot = path.resolve(here, '..');
 
 /** Разбор аргументов: --repeats, --truth, --out, --label, --prompt, --tokens, --max-tokens. */
 function parseArgs(argv) {
-  const args = { files: [], repeats: 1, truth: null, out: null, label: 'probe', prompt: MUSIC_ANALYSIS_PROMPT, maxNewTokens: 200 };
+  const args = {
+    files: [],
+    repeats: 1,
+    truth: null,
+    out: null,
+    label: 'probe',
+    prompt: MUSIC_ANALYSIS_PROMPT,
+    maxNewTokens: 200,
+    compare: null,
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--repeats') args.repeats = Math.max(1, Number(argv[++i]) || 1);
     else if (arg === '--truth') args.truth = argv[++i];
     else if (arg === '--out') args.out = argv[++i];
     else if (arg === '--label') args.label = argv[++i];
-    else if (arg === '--max-tokens') args.maxNewTokens = Math.max(16, Number(argv[++i]) || 200);
+    else if (arg === '--compare') {
+      // Всё, что после --compare, — пути к отчётам для сопоставления.
+      args.compare = argv.slice(i + 1).filter((value) => !value.startsWith('--'));
+      break;
+    } else if (arg === '--max-tokens') args.maxNewTokens = Math.max(16, Number(argv[++i]) || 200);
     else if (arg === '--prompt') {
       const value = argv[++i] || '';
       // Промпт-файл читаем с диска, короткую строку берём как есть.
@@ -47,6 +60,72 @@ function parseArgs(argv) {
     } else if (!arg.startsWith('--')) args.files.push(arg);
   }
   return args;
+}
+
+/**
+ * Сопоставление отчётов разных конфигураций: одна таблица, чтобы решение
+ * о квантизации принималось по числам, а не по впечатлению.
+ */
+async function compareReports(paths) {
+  const reports = [];
+  for (const file of paths) {
+    const raw = await readFile(path.resolve(projectRoot, file), 'utf8');
+    reports.push({ path: file, report: JSON.parse(raw) });
+  }
+  console.log('Конфигурация | файл | темп модели | правда | ошибка BPM | лад модели | правда | согласие | ток/с');
+  console.log('---|---|---|---|---|---|---|---|---');
+  for (const { report } of reports) {
+    const service = report.service ?? {};
+    let errorSum = 0;
+    let errorCount = 0;
+    let speedSum = 0;
+    let speedCount = 0;
+    for (const entry of report.files ?? []) {
+      const tempos = entry.consistency?.tempo_values ?? [];
+      const counts = new Map();
+      for (const value of tempos) {
+        if (value === null) continue;
+        counts.set(value, (counts.get(value) ?? 0) + 1);
+      }
+      const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+      const modelTempo = top ? top[0] : null;
+      const truthBpm = entry.truth?.bpm ?? null;
+      const error = Number.isFinite(modelTempo) && Number.isFinite(truthBpm)
+        ? Number((modelTempo - truthBpm).toFixed(1))
+        : null;
+      if (error !== null) {
+        errorSum += Math.abs(error);
+        errorCount += 1;
+      }
+      const keys = entry.consistency?.key_values ?? [];
+      const keyCounts = new Map();
+      for (const value of keys) {
+        if (!value) continue;
+        keyCounts.set(value, (keyCounts.get(value) ?? 0) + 1);
+      }
+      const modelKey = [...keyCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '—';
+      const speeds = (entry.runs ?? []).map((run) => run.tokens_per_s).filter(Number.isFinite);
+      const speed = speeds.length ? Number((speeds.reduce((a, b) => a + b, 0) / speeds.length).toFixed(2)) : null;
+      if (speed !== null) {
+        speedSum += speed;
+        speedCount += 1;
+      }
+      console.log([
+        report.label ?? '—',
+        entry.file,
+        modelTempo ?? '—',
+        truthBpm ?? '—',
+        error ?? '—',
+        modelKey,
+        entry.truth?.key ?? '—',
+        entry.consistency?.tempo_agreement ?? '—',
+        speed ?? '—',
+      ].join(' | '));
+    }
+    const meanError = errorCount ? Number((errorSum / errorCount).toFixed(2)) : null;
+    const meanSpeed = speedCount ? Number((speedSum / speedCount).toFixed(2)) : null;
+    console.log(`\nИТОГ ${report.label ?? '—'}: средняя ошибка темпа ${meanError ?? '—'} BPM | средняя скорость ${meanSpeed ?? '—'} ток/с | VRAM ${service.vram_alloc_mb ?? '—'} МБ | загрузка ${service.model_load_s ?? '—'} с`);
+  }
 }
 
 async function loadTruth(file) {
@@ -127,6 +206,10 @@ function tempoError(modelBpm, trueBpm) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.compare) {
+    await compareReports(args.compare);
+    return;
+  }
   const files = args.files.length
     ? args.files.map((file) => path.resolve(projectRoot, file))
     : [path.resolve(projectRoot, 'public/demo/preview.wav')];
