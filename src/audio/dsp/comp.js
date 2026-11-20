@@ -18,6 +18,10 @@ export class GlueCompressor {
 
   reset() {
     this.grDb = 0;
+    // Максимальное ослабление за всю работу компрессора. grDb — текущее
+    // значение, а нам нужно «сколько он срезал на пиках»: без отдельного
+    // счётчика это нельзя ни показать, ни проверить.
+    this.maxGrDb = 0;
     this.envelopeDb = -Infinity;
     return this;
   }
@@ -74,6 +78,7 @@ export class GlueCompressor {
         const target = GlueCompressor.targetReduction(this.envelopeDb, this);
         const coef = target < this.grDb ? this.attackCoef : this.releaseCoef;
         this.grDb = target + (this.grDb - target) * coef;
+        if (this.grDb < this.maxGrDb) this.maxGrDb = this.grDb;
       }
 
       const gain = toLin(this.grDb + this.makeupDb);

@@ -23,6 +23,7 @@
     "gate:b": "node scripts/gate-b.mjs",
     "probe:style-cache": "node scripts/probe-style-cache-live.mjs",
     "probe:acceptance": "node scripts/probe-agent-acceptance.mjs",
+    "probe:presets": "node scripts/probe-master-presets.mjs",
     "check:secrets": "node scripts/check-secrets.js",
     "check:presets": "node scripts/check-presets.mjs",
     "check:api": "node scripts/extract-strudel-api.mjs",

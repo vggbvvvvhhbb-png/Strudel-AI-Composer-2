@@ -47,6 +47,37 @@ function fakeRender(amplitude) {
   return async () => ({ wav: Buffer.from(toneWav(amplitude)), sampleRate: SR });
 }
 
+/**
+ * WAV-«пила»: сигнал с большим межсэмпловым перегрузом.
+ *
+ * Нужна для блокирующего случая приёмки: после D-174 мастер-цепь держит потолок
+ * даже для синуса полной шкалы (лимитер ограничивает sample-пик, true peak
+ * после мастера ≤ −1 dBTP), и ошибку `true-peak-over` может дать только
+ * сигнал, у которого пик между отсчётами выше пика отсчёта.
+ *
+ * @param {number} amplitude амплитуда
+ * @param {number} frequency частота, Гц
+ * @param {number} seconds длительность
+ * @returns {ArrayBuffer}
+ */
+function sawWav(amplitude, frequency = 1000, seconds = 2) {
+  const frames = Math.round(SR * seconds);
+  const left = new Float64Array(frames);
+  const right = new Float64Array(frames);
+  for (let i = 0; i < frames; i += 1) {
+    const phase = ((i * frequency) / SR) % 1;
+    const value = amplitude * (2 * phase - 1);
+    left[i] = value;
+    right[i] = value;
+  }
+  return encodeWav([left, right], SR);
+}
+
+/** Подставной рендер с межсэмпловым перегрузом. */
+function fakeSawRender(amplitude) {
+  return async () => ({ wav: Buffer.from(sawWav(amplitude)), sampleRate: SR });
+}
+
 describe('приёмка: агент меряет трек сам', () => {
   it('тихий трек проходит приёмку: ошибок нет, повторяемость измерена', async () => {
     const acceptance = await acceptTrack({
@@ -70,13 +101,26 @@ describe('приёмка: агент меряет трек сам', () => {
       code: '// trap — 140 BPM\n$KICK: s("bd")',
       bars: 4,
       runs: 1,
-      render: fakeRender(1.0),
+      render: fakeSawRender(1.0),
     });
     // Лимитер мастера держит ОБРАЗЦЫ под полной шкалой, поэтому клиппинга нет:
     // превышается истинный пик (межсэмпловый) — это и есть блокирующий код.
     expect(acceptance.passed).toBe(false);
     expect(acceptance.errorCodes).toContain('true-peak-over');
     expect(acceptance.metrics.clipCount).toBe(0);
+  });
+
+  it('полная шкала синусом приёмку проходит: мастер держит потолок (D-174)', async () => {
+    const acceptance = await acceptTrack({
+      code: '// trap — 140 BPM\n$KICK: s("bd")',
+      bars: 4,
+      runs: 1,
+      render: fakeRender(1.0),
+    });
+    // После калибровки (D-174) цепочка не пропускает true peak выше потолка
+    // приёмки: блокирующий случай — сигнал с межсэмпловым перегрузом (тест выше).
+    expect(acceptance.errorCodes).not.toContain('true-peak-over');
+    expect(acceptance.metrics.truePeakDbtp).toBeLessThanOrEqual(ACCEPTANCE.truePeakCeilingDbtp + 0.01);
   });
 
   it('один рендер — повторяемость «нет данных», а не «пройдена»', async () => {

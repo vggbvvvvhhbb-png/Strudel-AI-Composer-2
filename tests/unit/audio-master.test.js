@@ -427,10 +427,10 @@ describe('пресеты мастера', () => {
     for (const style of styles) {
       const preset = masterPresetFor(style);
       expect(preset, `нет пресета для ${style}`).toBeTruthy();
-      expect(preset.params.ceilingDb).toBeLessThanOrEqual(-1);
       expect(preset.params.comp.ratio).toBeLessThanOrEqual(4);
-      expect(preset.params.comp.thresholdDb).toBeGreaterThanOrEqual(-24);
-      expect(preset.params.comp.thresholdDb).toBeLessThanOrEqual(-18);
+      // Порог после калибровки (D-174): измеренный диапазон с запасом.
+      expect(preset.params.comp.thresholdDb).toBeGreaterThanOrEqual(-12);
+      expect(preset.params.comp.thresholdDb).toBeLessThanOrEqual(-9);
     }
   });
 
@@ -438,23 +438,24 @@ describe('пресеты мастера', () => {
     expect(masterPresetFor('нетакого-стиля').id).toBe('flat');
   });
 
-  it('у всех пресетов одинаковый lookahead; потолок −1, кроме оркестра (D-121)', () => {
+  it('у всех пресетов одинаковый lookahead и потолок ниже потолка приёмки по true peak', () => {
     for (const preset of Object.values(MASTER_PRESETS)) {
       expect(preset.params.lookaheadMs).toBe(5);
-      if (preset.id === 'orchestral') {
-        expect(preset.params.ceilingDb).toBe(-1.2);
-      } else {
-        expect(preset.params.ceilingDb).toBe(-1);
-      }
+      // Лимитер ограничивает SAMPLE-пик, а приёмка смотрит на TRUE PEAK:
+      // потолок ниже потолка приёмки на измеренный intersample-запас (D-174).
+      expect(preset.params.ceilingDb).toBeLessThanOrEqual(-1.2);
+      // Makeup не нужен: после калибровки компрессор сам по себе не съедает
+      // громкость, а makeup только поднимал её (D-174).
+      expect(preset.params.comp.makeupDb ?? 0).toBe(0);
     }
   });
 
-  it('оркестровый пресет не жмёт плотный микс порогом −20 (замер §1.4)', () => {
+  it('оркестровый пресет не жмёт плотный микс порогом −20 (замер §1.4 + калибровка E-055)', () => {
     const preset = masterPresetFor('orchestral');
-    expect(preset.params.comp.thresholdDb).toBe(-7);
+    expect(preset.params.comp.thresholdDb).toBeGreaterThanOrEqual(-12);
     expect(preset.params.comp.ratio).toBe(4);
-    expect(preset.params.comp.makeupDb).toBe(1);
-    expect(preset.params.ceilingDb).toBeLessThanOrEqual(-1);
+    expect(preset.params.comp.makeupDb ?? 0).toBe(0);
+    expect(preset.params.ceilingDb).toBeLessThanOrEqual(-1.2);
   });
 
   it('masterPresetForCode: опера (cinematic, ≥24 партий) → оркестровый пресет', () => {
