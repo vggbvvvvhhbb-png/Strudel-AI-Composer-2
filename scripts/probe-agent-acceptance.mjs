@@ -17,6 +17,7 @@ import path from 'node:path';
 import { specFromPlan } from '../src/music/expand.js';
 import { compileTrackSpec } from '../server/music/compiler/index.js';
 import { acceptTrack, summarizeAcceptance } from '../server/agent/audio/acceptance.js';
+import { runTool } from '../server/agent/tools.js';
 import { closeRenderWorker } from '../server/deepdive/render/pool.js';
 
 const args = process.argv.slice(2);
@@ -75,6 +76,31 @@ if (error) {
   console.log(`\nВсего: ${(wallMs / 1000).toFixed(1)} с`);
 }
 
+// Второй заход — через сам инструмент агента: спека в контексте сессии →
+// компиляция → рендер → приёмка. Так проверяется не только модуль, но и
+// проводка в инструменте (агент видит спеку, а не готовый код).
+let toolResult = null;
+let toolError = null;
+try {
+  toolResult = await runTool('audio_acceptance', { bars, runs }, {
+    env: {},
+    currentSpec: rawSpec,
+  });
+  if (!toolResult?.ok) toolError = new Error(toolResult?.reason || 'инструмент не сработал');
+} catch (err) {
+  toolError = err;
+}
+
+if (toolError) {
+  console.error(`\nИНСТРУМЕНТ НЕ СРАБОТАЛ: ${toolError?.message || toolError}`);
+} else {
+  const a = toolResult.acceptance ?? {};
+  console.log('\n--- Инструмент агента ---');
+  console.log(`ошибки приёмки: ${(a.errorCodes ?? []).join(', ') || 'нет'}; `
+    + `предупреждения: ${(a.warningCodes ?? []).join(', ') || 'нет'}; `
+    + `прошло: ${a.passed ? 'да' : 'нет'}`);
+}
+
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const outDir = path.join('docs', 'evidence', 'agent');
 mkdirSync(outDir, { recursive: true });
@@ -88,6 +114,13 @@ writeFileSync(outPath, `${JSON.stringify({
   style: rawSpec?.meta?.style ?? null,
   budgetOk: report?.budgetOk ?? null,
   wallMs,
+  toolError: toolError ? String(toolError?.message || toolError) : null,
+  toolResult: toolResult ? {
+    passed: toolResult.passed ?? null,
+    errorCodes: toolResult.qaErrorCodes ?? [],
+    warningCodes: toolResult.qaWarningCodes ?? [],
+    summary: toolResult.summary ?? null,
+  } : null,
   error: error ? String(error?.message || error) : null,
   acceptance,
 }, null, 2)}\n`, 'utf8');

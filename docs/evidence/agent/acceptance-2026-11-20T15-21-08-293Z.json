@@ -1,0 +1,74 @@
+{
+  "checkedAt": "2026-11-20T15:21:08.293Z",
+  "bars": 16,
+  "runs": 2,
+  "parts": 13,
+  "bpm": 140,
+  "style": "trap",
+  "budgetOk": true,
+  "wallMs": 17844,
+  "toolError": null,
+  "toolResult": {
+    "passed": true,
+    "errorCodes": [],
+    "warningCodes": [
+      "lufs-below-corridor"
+    ],
+    "summary": "Приёмка по измерениям: пройдена.\nГромкость: -20.539224754618633 LUFS-I (коридор -16…-12), true peak: -2.081598468539598 dBTP (потолок -1 dBTP), клиппинг: 0.\nСырой микс до мастера: -13.013463039189785 LUFS-I, 0.1673592556106145 dBTP.\nПовторяемость: 2 рендера, Δ 0 LU (порог 0.3) — пройдена.\nПредупреждения: lufs-below-corridor.\nИсточник: рендер на сервере, 16 тактов, пресет мастера «trap»; послойные метрики не измерялись."
+  },
+  "error": null,
+  "acceptance": {
+    "passed": true,
+    "errorCodes": [],
+    "warningCodes": [
+      "lufs-below-corridor"
+    ],
+    "findings": [
+      {
+        "code": "lufs-below-corridor",
+        "severity": "warning",
+        "label": "Громкость ниже коридора",
+        "hint": "LUFS-I -20.54 при коридоре -16…-12. Цель — -14 LUFS."
+      }
+    ],
+    "metrics": {
+      "lufsI": -20.53922574390702,
+      "lufsM": -22.434382084417788,
+      "lufsS": -21.45601024147013,
+      "truePeakDbtp": -2.081598468539566,
+      "peakDbfs": -2.113848253612999,
+      "clipCount": 0,
+      "crestDb": 20.786567150757648,
+      "silence": {
+        "head": 0,
+        "tail": 0,
+        "internal": 0
+      },
+      "bands": {
+        "sub": -32.8,
+        "low": -29.09,
+        "lowMid": -30.2,
+        "mid": -27.34,
+        "highMid": -34.18,
+        "high": -37.53
+      }
+    },
+    "rawMetrics": {
+      "lufsI": -13.013463014534087,
+      "truePeakDbtp": 0.1673592556106145,
+      "clipCount": 21
+    },
+    "repeatability": {
+      "runs": 2,
+      "lufsDeltaDb": 0,
+      "passed": true
+    },
+    "source": "server-render",
+    "bars": 16,
+    "runs": 2,
+    "masterPreset": "trap",
+    "engineVersion": "strudel-web@1.3.0/superdough@1.3.0",
+    "partsMeasured": false,
+    "ms": 17843
+  }
+}
