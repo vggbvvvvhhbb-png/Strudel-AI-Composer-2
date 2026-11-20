@@ -88,6 +88,7 @@ function toolResultText(result) {
  *   completeChatTools: Function,
  *   completeChat?: Function|null,
  *   onUsage?: Function|null,
+ *   emitCacheHit?: boolean,
  * }} options
  * @returns {AsyncGenerator<object>} события агента
  */
@@ -104,6 +105,11 @@ export async function* runNativeAgent({
   completeChatTools,
   completeChat = null,
   onUsage = null,
+  // Кто показывает попадание в кэш стиля. По умолчанию — сам нативный цикл
+  // (его можно вызвать напрямую). Общий цикл агента (loop.js) показывает
+  // событие сам — один раз на весь запуск, чтобы откат на текстовый план не
+  // давал панели двух одинаковых карточек (D-172).
+  emitCacheHit = true,
 } = {}) {
   const tools = toolApiSchemas(mode.tools);
   const bag = { spec: null, code: currentCode, ir: currentIr };
@@ -123,7 +129,7 @@ export async function* runNativeAgent({
     context: { code: currentCode, cachedStyle },
   });
 
-  if (cachedStyle) {
+  if (cachedStyle && emitCacheHit) {
     yield {
       type: 'cache_hit',
       style: cachedStyle.style,

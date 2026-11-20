@@ -37,7 +37,7 @@ import { runNativeAgent } from './native.js';
 import { catalogVersion } from './library.js';
 import { TtlLruCache, cacheKey, isCacheable } from './cache.js';
 import { finalizeAnswer, renderDeterministicAnswer } from './answer/finalize.js';
-import { matchCachedStyle } from './research/cache-probe.js';
+import { matchCachedStyle, cachedStyleSummary } from './research/cache-probe.js';
 import { cacheFilePath } from './research/constants.js';
 import { factsFromResult, sourcesFromResult } from './answer/protocol.js';
 
@@ -273,7 +273,7 @@ async function ensureComposed({ mode, ctx, bag, observations, degradedTools, pro
  *
  * @param {{
  *   prompt: string,
- *   mode?: string,
+ *   mode?: string|{id?:string},
  *   currentCode?: string|null,
  *   currentIr?: object|null,
  *   history?: Array<{role:string, content:string}>,
@@ -293,10 +293,42 @@ export async function* runAgent({
   env = process.env,
   fetchImpl,
 } = {}) {
-  const mode = modeById(requestedMode || detectMode(prompt));
+  // Режим принимается как id ('research') или как объект режима
+  // ({ id: 'research' }). Молча уходить в «чат» при неверном типе нельзя:
+  // запрос «исследуй стиль» без инструментов — это другой результат, и
+  // потеря режима выглядит как поломка агента (D-172).
+  const modeId = typeof requestedMode === 'string'
+    ? requestedMode
+    : (requestedMode && typeof requestedMode === 'object' ? requestedMode.id : null);
+  const mode = modeById(modeId || detectMode(prompt));
+  if (modeId && mode.id !== modeId) {
+    // Явный запрос режима, которого нет: говорим об этом в лог, а не
+    // делаем вид, что всё идёт как задумано.
+    console.error(`[agent] неизвестный режим «${modeId}» — работаем в «${mode.id}»`);
+  }
   // Сверка с кэшем стиля: стиль, который уже исследован, не исследуется
   // заново ни нативным, ни текстовым путём (§2, D-170).
   const cachedStyle = matchCachedStyle(prompt, { path: cacheFilePath(env) });
+  // Попадание в кэш стиля — ОДИН раз, здесь, до развилки на пути.
+  //
+  // ЗАЧЕМ НЕ В ЦИКЛЕ. Раньше событие `cache_hit` эмитил только нативный
+  // цикл. При откате на текстовый план (провайдер не умеет вызовы
+  // инструментов) факт молча терялся: модель константы из кэша получала, а
+  // панель — нет. Пользователь видел обычный ответ и не знал, что стиль
+  // уже исследован (D-172).
+  //
+  // ПОЧЕМУ ЭТО НЕ «ПОКАЗАНО ПОЛЬЗОВАТЕЛЮ». Событие — локальный факт о кэше,
+  // а не вывод модели. Счётчик «что уже показано» (см. ниже) решает, можно
+  // ли откатиться на текстовый план, и попадание в кэш его не блокирует.
+  if (cachedStyle) {
+    yield {
+      type: 'cache_hit',
+      style: cachedStyle.style,
+      updatedAt: cachedStyle.updatedAt ?? null,
+      sources: cachedStyle.constants?.sources ?? [],
+      summary: cachedStyleSummary(cachedStyle),
+    };
+  }
   const guard = new SessionGuard({
     maxSteps: mode.maxSteps,
     maxToolCalls: mode.maxToolCalls,
@@ -363,12 +395,23 @@ export async function* runAgent({
         completeChatTools: nativeCaller,
         completeChat: ctx.completeChat,
         onUsage: ctx.onUsage,
+        // Событие о попадании в кэш стиля уже показано выше — одним событием
+        // на весь запуск, независимо от пути.
+        emitCacheHit: false,
       })) {
         if (event.type === 'native_result') {
           nativeResult = event;
           continue;
         }
-        emitted += 1;
+        // Счётчик «что уже показано пользователю» решает, можно ли откатиться
+        // на текстовый план. `cache_hit` — локальный факт о кэше стиля, он
+        // не зависит от модели и приходит ДО первого обращения к ней.
+        // Считать его «выданным» нельзя: иначе при провайдере без вызовов
+        // инструментов агент падал бы вместо отката (D-172).
+        // Событие о кэше показывается выше и сюда не доходит, но правило
+        // остаётся: нативный цикл не должен ломать откат из-за служебного
+        // события.
+        if (event.type !== 'cache_hit') emitted += 1;
         yield event;
       }
     } catch (err) {
