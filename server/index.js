@@ -20,6 +20,7 @@ import statsRoute from './routes/stats.js';
 import deepdiveRoute from './routes/deepdive.js';
 import agentRoute from './routes/agent.js';
 import localRoute from './routes/local.js';
+import mossRoute from './routes/moss.js';
 import samplesRoute from './routes/samples.js';
 import ragRoute from './routes/rag.js';
 import { withUsageContext } from './llm/context.js';
@@ -111,6 +112,8 @@ app.use(deepdiveRoute);
 app.use('/api/agent', agentRoute);
 // Локальный демон: тяжёлое считается на машине владельца (D-097).
 app.use('/api/local', localRoute);
+// Оценка звука аудио-моделью MOSS-Audio на машине владельца (D-175).
+app.use(mossRoute);
 // Локальный пул сэмплов «Охотника»: паспорт звука и реестр лицензий (D-115).
 app.use(samplesRoute);
 // Музыкальный интеллект: RAG-ассистент с петлёй self-correction и объяснение кода (D-140).
