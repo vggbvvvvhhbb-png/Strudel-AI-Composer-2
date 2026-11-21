@@ -138,12 +138,47 @@ describe('клиент MOSS-Audio', () => {
 describe('оценка звука', () => {
   it('числа из текста помечены как оценка, а не измерение', () => {
     const estimates = extractEstimates('Tempo is 92 BPM in C minor, 4/4 time.');
+    // Регулярка осталась для исторического замера E-056, но в оценку
+    // эти числа не попадают (D-176).
     expect(estimates.tempo_bpm).toBe(92);
-    expect(estimates.key).toBe('Cminor');
-    const assessment = normalizeAssessment({ text: 'Tempo is 92 BPM in C minor.', new_tokens: 10 });
+    // Свободный текст — это режим format: 'text' (без JSON-разбора).
+    const assessment = normalizeAssessment(
+      { text: 'Tempo is 92 BPM in C minor.', new_tokens: 10 },
+      { format: 'text' },
+    );
     expect(assessment.measured).toBe(false);
     expect(assessment.available).toBe(true);
     expect(assessment.note).toMatch(/не измерение/);
+  });
+
+  it('темп и тональность вырезаны из оценки: модель их не измеряет (D-176)', () => {
+    const assessment = normalizeAssessment({
+      text: 'The track is at 92 BPM in C minor with punchy drums.',
+      new_tokens: 10,
+    }, { format: 'text' });
+    expect(assessment.estimates.tempo_bpm).toBeUndefined();
+    expect(assessment.estimates.key).toBeUndefined();
+    // Числа замаскированы и в тексте: слова остаются, числа — нет.
+    expect(assessment.text).not.toMatch(/92 BPM/);
+    expect(assessment.text).toMatch(/punchy drums/);
+  });
+
+  it('JSON-ответ разбирается в семантику', () => {
+    const assessment = normalizeAssessment({
+      text: '{"mix_issues":["muddy low end","boomy bass"],"instruments":["kick"],"mood":"dark","strengths":["punchy kick"]}',
+    });
+    expect(assessment.available).toBe(true);
+    expect(assessment.semantic.mix_issues).toEqual(['muddy low end', 'boomy bass']);
+    expect(assessment.semantic.instruments).toEqual(['kick']);
+    expect(assessment.semantic.mood).toBe('dark');
+  });
+
+  it('невалидный JSON — строгая ошибка moss-invalid-json, а не пустая оценка', () => {
+    const assessment = normalizeAssessment({ text: 'The mix sounds muddy, I think.' });
+    expect(assessment.available).toBe(false);
+    expect(assessment.code).toBe('moss-invalid-json');
+    expect(assessment.reason).toMatch(/moss-invalid-json/);
+    expect(assessment.semantic).toBeNull();
   });
 
   it('сервис молчит — это «нет данных», а не ноль', async () => {
@@ -158,17 +193,21 @@ describe('оценка звука', () => {
   });
 
   it('оценка из файла: путь передаётся сервису', async () => {
-    const assessment = await assessAudio({ path: '/tmp/track.wav' }, { baseUrl });
+    const assessment = await assessAudio({ path: '/tmp/track.wav' }, { baseUrl, format: 'text' });
     expect(assessment.available).toBe(true);
     expect(assessment.role).toBe('unknown');
   });
 
-  it('разница оценок отмечает, что изменилось', () => {
-    const reference = normalizeAssessment({ text: '92 BPM in C minor.' });
-    const candidate = normalizeAssessment({ text: '80 BPM in A minor.' });
+  it('разница оценок отмечает, что изменилось в словах', () => {
+    const reference = normalizeAssessment({
+      text: JSON.stringify({ mix_issues: ['muddy low end'], instruments: [], mood: 'dark', strengths: [] }),
+    });
+    const candidate = normalizeAssessment({
+      text: JSON.stringify({ mix_issues: ['harsh highs'], instruments: [], mood: 'dark', strengths: [] }),
+    });
     const diff = diffAssessments(reference, candidate);
-    expect(diff.fields.tempo_bpm).toEqual({ reference: 92, candidate: 80, changed: true });
-    expect(diff.fields.key.changed).toBe(true);
+    expect(diff.issues.fixed).toEqual(['muddy low end']);
+    expect(diff.issues.introduced).toEqual(['harsh highs']);
   });
 });
 
@@ -263,10 +302,17 @@ describe('подключение оценки к циклу самоулучше
       return JSON.stringify({ operations: [{ op: 'set_layer_gain', layer: 'drums', value: 0.7 }] });
     };
     const assess = async (audio, { role } = {}) => normalizeAssessment(
-      // Модель называет темп 128 BPM — а измерения говорят 92. Если бы оценка
-      // попадала в разрешённые значения, модель могла бы «подтвердить» правку
-      // чужим числом.
-      { text: `звучит ${role}: 128 BPM, F# minor, мутный низ` },
+      // Модель назвала темп 128 BPM и лад F# minor — а измерения говорят 92.
+      // Если бы оценка попадала в разрешённые значения, модель могла бы
+      // «подтвердить» правку чужим числом.
+      {
+        text: JSON.stringify({
+          mix_issues: [`${role}: 128 BPM, F# minor, мутный низ`],
+          instruments: ['kick'],
+          mood: 'dark',
+          strengths: [],
+        }),
+      },
       { role },
     );
 
@@ -275,15 +321,40 @@ describe('подключение оценки к циклу самоулучше
     expect(payload).toBeTruthy();
     expect(payload.moss).toBeTruthy();
     expect(payload.moss.reference.available).toBe(true);
-    expect(payload.moss.reference.text).toMatch(/128 BPM/);
-    expect(payload.moss.candidate.available).toBe(true);
     // Оценка помечена как оценка: измерением она не является.
     expect(payload.moss.reference.measured).toBe(false);
-    // Число из оценки живёт только в блоке оценки…
-    expect(payload.moss.candidate.estimates.tempo_bpm).toBe(128);
-    // …и НЕ попадает в разрешённые значения операций: там только измерения.
+    // Числа темпа и тона вырезаны из оценки и замаскированы в тексте
+    // (D-176): в payload их нет ни в каком виде.
+    expect(payload.moss.candidate.estimates.tempo_bpm).toBeUndefined();
+    expect(payload.moss.candidate.estimates.key).toBeUndefined();
+    expect(payload.moss.candidate.text).not.toMatch(/128 BPM/);
+    expect(payload.moss.candidate.text).toMatch(/темп скрыт/);
+    // …и НЕ попадают в разрешённые значения операций: там только измерения.
     expect(payload.allowed_values.bpm.measured).toBe(92);
     expect(payload.allowed_values.bpm.min).toBeLessThan(92);
+  });
+
+  it('словесная оценка превращается в подсказку о правке, но не в измерение', async () => {
+    let payload = null;
+    const respond = async (args) => {
+      payload = args.payload;
+      return JSON.stringify({ operations: [] });
+    };
+    const assess = async (audio, { role } = {}) => normalizeAssessment(
+      { text: JSON.stringify({ mix_issues: ['muddy low end', 'boomy bass'], instruments: [], mood: 'dark', strengths: [] }) },
+      { role },
+    );
+
+    await runCycle({ respond, assess });
+
+    expect(payload.moss.hints).toBeTruthy();
+    const hint = payload.moss.hints.find((item) => item.issue === 'boomy-low');
+    expect(hint).toBeTruthy();
+    expect(hint.layer).toBe('bass');
+    expect(hint.filter).toBe('hpf');
+    // Подсказка — словесная оценка, а не измерение.
+    expect(hint.measured).toBeUndefined();
+    expect(hint.note).toMatch(/измерени/);
   });
 
   it('без оценки блока moss в payload нет — цикл работает как раньше', async () => {

@@ -25,7 +25,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { assessAudio, mossHealth, MUSIC_ANALYSIS_PROMPT } from '../deepdive/moss/index.js';
+import { guardedAssess, guardedHealth } from '../deepdive/moss/service.js';
+import { MUSIC_ANALYSIS_PROMPT } from '../deepdive/moss/assessment.js';
 
 const router = express.Router();
 
@@ -64,13 +65,23 @@ function demoTrack() {
 // недоступен» — это тоже результат, просто неуспешный.
 router.get('/api/moss/health', async (_req, res) => {
   try {
-    const health = await mossHealth();
-    res.json({ available: health.status === 'ready', ...health });
+    const health = await guardedHealth();
+    if (!health.ready) {
+      res.status(503).json({
+        available: false,
+        reason: health.reason || 'Сервис MOSS недоступен',
+        vram_alloc_mb: health.vram_alloc_mb ?? null,
+        vram_limit_mb: health.vram_limit_mb ?? null,
+        hint: 'Поднимите сервис: node scripts/moss-service.mjs start',
+      });
+      return;
+    }
+    res.json({ available: true, ...health.health, vram_limit_mb: health.vram_limit_mb });
   } catch (err) {
     res.status(503).json({
       available: false,
       reason: err?.message || 'Сервис MOSS недоступен',
-      hint: 'Поднимите сервис: powershell -ExecutionPolicy Bypass -File moss_service_ctl.ps1 -Action start',
+      hint: 'Поднимите сервис: node scripts/moss-service.mjs start',
     });
   }
 });
@@ -108,10 +119,16 @@ router.post('/api/moss/analyze', async (req, res) => {
     }
   }
 
-  const assessment = await assessAudio({ path: target }, { role: 'demo', prompt, maxNewTokens });
+  const assessment = await guardedAssess({ path: target }, {
+    role: 'demo',
+    prompt,
+    maxNewTokens,
+    format: 'json',
+  });
   if (!assessment.available) {
-    res.status(503).json({
+    res.status(assessment.code === 'moss-audio-format-error' ? 400 : 503).json({
       error: assessment.reason || 'Сервис MOSS не ответил',
+      code: assessment.code ?? null,
       available: false,
     });
     return;

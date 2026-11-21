@@ -28,7 +28,13 @@ beforeAll(async () => {
         ? { status: 'ready', model: 'MOSS-Audio-4B (тест)', device: 'test', vram_alloc_mb: 3712.7 }
         : {
             ok: true,
-            text: 'The track is at 92 BPM in C minor with a warm bass.',
+            // Модель отвечает JSON (D-176): семантика без чисел.
+            text: JSON.stringify({
+              mix_issues: ['muddy low end', 'harsh highs'],
+              instruments: ['kick', 'bass', 'pad'],
+              mood: 'dark',
+              strengths: ['punchy kick'],
+            }),
             audio_seconds: 4,
             new_tokens: 30,
             elapsed_s: 2.1,
@@ -76,9 +82,14 @@ describe('маршрут оценки звука', () => {
     const body = await res.json();
     expect(body.available).toBe(true);
     expect(body.measured).toBe(false);
-    expect(body.assessment.text).toMatch(/92 BPM/);
+    expect(body.assessment.text).toMatch(/mix_issues/);
     expect(body.assessment.measured).toBe(false);
     expect(body.assessment.source).toBe('moss-audio-4b-instruct');
+    // Семантика разобрана: список проблем доступен циклу рефайна.
+    expect(body.assessment.semantic.mix_issues).toContain('muddy low end');
+    // Числа темпа и тона в оценке нет (D-176): модель их не измеряет.
+    expect(body.assessment.estimates.tempo_bpm).toBeUndefined();
+    expect(body.assessment.estimates.key).toBeUndefined();
   });
 
   it('путь вне разрешённых корней отклоняется', async () => {

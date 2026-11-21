@@ -13,6 +13,7 @@ import {
   rolesOfLayer,
   scaleGainPattern,
 } from './helpers.js';
+import { FILTER_CUTOFFS, validateCut } from './bands.js';
 
 // Карты слоёв живут в helpers.js (их использует и подбор партий слоя, и
 // разбор измеренной сетки), но по смыслу относятся к операциям —
@@ -63,6 +64,10 @@ export const OP_RULES = {
   set_note_pattern: {
     fields: ['layer', 'value'],
     rule: 'Паттерн нот слоя bass в mini-нотации ("c2 ~ c2 ~"). Каждая нота должна быть измеренной, число токенов — как в плане.',
+  },
+  set_part_filter: {
+    fields: ['role', 'filter', 'value'],
+    rule: 'Срез по частоте на одной партии: role — партия плана, filter — hpf|lpf, value — частота среза в Гц из измеренной сетки полос (hpf: 60/150/400, lpf: 400/1500/4000). Применяется, только если в слое измерена энергия в отсекаемой полосе.',
   },
 };
 
@@ -290,6 +295,53 @@ function applySetNotePattern(op, plan, ctx) {
   return ok(`паттерн нот bass: ${tokens.join(' ')}`);
 }
 
+/** Слой партии: bass -> bass, kick -> drums и так далее. */
+function layerOfRole(role) {
+  for (const [layer, roles] of Object.entries(LAYER_ROLES)) {
+    if (roles.includes(role)) return layer;
+  }
+  return null;
+}
+
+/**
+ * Срез по частоте на одной партии.
+ *
+ * ЗАЧЕМ ОТДЕЛЬНАЯ ПРОВЕРКА. У среза нет «измеренного значения» в смысле
+ * темпа или нот: частоту нельзя взять из измерений напрямую. Поэтому
+ * обоснование другое — измеренный спектр слоя: срез допустим, только если
+ * в отсекаемой полосе реально есть энергия и эта полоса не самая тихая.
+ * Иначе операция отклоняется с причиной, а план остаётся прежним.
+ */
+function applySetPartFilter(op, plan, ctx) {
+  const role = String(op.role ?? '').trim();
+  if (!role) return fail('не указана партия (role)');
+  const part = plan?.parts?.roles?.[role];
+  if (!part) return fail(`в плане нет партии «${role}»`);
+  const layer = layerOfRole(role);
+  if (!layer) return fail(`партия «${role}» не относится ни к одному слою микса`);
+  const filter = String(op.filter ?? '').trim().toLowerCase();
+  if (filter !== 'hpf' && filter !== 'lpf') return fail('filter — hpf или lpf');
+  const value = Number(op.value);
+  if (!Number.isFinite(value)) return fail('value — не число (частота среза в Гц)');
+  const allowed = FILTER_CUTOFFS[filter] ?? [];
+  if (!allowed.includes(value)) {
+    return fail(`частота среза ${value} Гц не из измеренной сетки полос (${filter}: ${allowed.join(', ')})`);
+  }
+  const bands = ctx.layerBands?.[layer];
+  if (!bands) {
+    return fail(`у слоя «${layer}» нет измеренных полос (нет аудио слоя) — срез применять не к чему`);
+  }
+  const check = validateCut(bands, filter, value);
+  if (!check.ok) return fail(check.reason);
+
+  const effects = (part.effects ?? []).filter((effect) => effect.name !== filter);
+  effects.push({ name: filter, params: [value] });
+  part.effects = effects;
+  return ok(
+    `срез ${filter} ${value} Гц на партии «${role}» (слой ${layer}): в отсекаемой полосе ${Math.round(check.share * 100)} % энергии слоя`,
+  );
+}
+
 /**
  * Проверка одной операции и её применение к плану.
  * @returns {{ok:boolean, reason?:string, description?:string}}
@@ -310,6 +362,7 @@ function checkAndApply(op, plan, ctx) {
     case 'set_layer_enabled': return applySetLayerEnabled(op, plan, ctx);
     case 'set_group_steps': return applySetGroupSteps(op, plan, ctx);
     case 'set_note_pattern': return applySetNotePattern(op, plan, ctx);
+    case 'set_part_filter': return applySetPartFilter(op, plan, ctx);
     default: return fail(`операция «${name}» не реализована`);
   }
 }

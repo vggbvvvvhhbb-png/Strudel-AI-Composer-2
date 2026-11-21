@@ -22,7 +22,8 @@ import path from 'node:path';
 import { runDeepDive, buildReference, bassNotesFromPlan } from '../deepdive/pipeline.js';
 import { buildMidi } from '../deepdive/midi.js';
 import { workerHealth, separateStems } from '../deepdive/analysis/client.js';
-import { assessAudio, MUSIC_ANALYSIS_PROMPT } from '../deepdive/moss/index.js';
+import { guardedAssess } from '../deepdive/moss/service.js';
+import { MUSIC_ANALYSIS_PROMPT } from '../deepdive/moss/assessment.js';
 import { closeRenderWorker, enqueueRender, getRenderWorker } from '../deepdive/render/pool.js';
 import { refineTwin, createWorkerRenderer } from '../deepdive/refine.js';
 import { createJobStore } from '../deepdive/jobs.js';
@@ -425,10 +426,12 @@ router.post('/api/deepdive/refine', async (req, res) => {
         // ОЦЕНКА ПЛАТНАЯ ПО ВРЕМЕНИ: генерация на треке занимает 15–40 с на
         // каждой итерации плюс одна на оригинал. Поэтому её можно выключить
         // флагом assess: false — и цикл считает только на измерениях.
-        assess: req.body?.assess === false ? null : (audio, { role, maxNewTokens } = {}) => assessAudio(audio, {
+        assess: req.body?.assess === false ? null : (audio, { role, maxNewTokens } = {}) => guardedAssess(audio, {
           role,
           prompt: MUSIC_ANALYSIS_PROMPT,
           maxNewTokens: maxNewTokens ?? 256,
+          // Ответ модели разбирается строго: нужен JSON, а не проза.
+          format: 'json',
         }),
         // Базовый кандидат (рендер двойника) — чтобы первая итерация
         // видела оценку того, что сейчас звучит.

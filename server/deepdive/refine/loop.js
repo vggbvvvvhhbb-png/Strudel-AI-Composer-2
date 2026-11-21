@@ -10,7 +10,8 @@ import { decodeWav } from '../../../src/core/wav.js';
 
 import { clone, round4 } from './helpers.js';
 import { LAYER_ROLES } from './helpers.js';
-import { applyOperations, LAYER_SCORE_FIELD } from './ops.js';
+import { applyOperations, LAYER_SCORE_FIELD, LAYERS } from './ops.js';
+import { measureLayerBands } from './bands.js';
 import { buildModelPayload, parseModelOperations, REFINE_SYSTEM_PROMPT } from './prompt.js';
 import { BASE_CAVEATS as SHARED_CAVEATS } from '../caveats.js';
 
@@ -144,6 +145,25 @@ export async function defaultRespond({ messages, temperature }) {
 export const BASE_CAVEATS = SHARED_CAVEATS;
 
 /**
+ * Полосы слоёв по измеренному аудио: основание для проверки срезов
+ * (set_part_filter). Если аудио слоя нет — слоя в измерениях нет, и операция
+ * будет отклонена с причиной, а не применена «на глаз».
+ *
+ * @param {object} stems {drums, bass, other} — каждый {channels, sampleRate}
+ */
+async function measureStemsBands(stems) {
+  const out = {};
+  for (const layer of LAYERS) {
+    const audio = stems?.[layer];
+    if (!audio) continue;
+    // eslint-disable-next-line no-await-in-loop
+    const bands = await measureLayerBands(audio);
+    if (bands) out[layer] = bands;
+  }
+  return out;
+}
+
+/**
  * Оценка звука аудио-моделью (MOSS-Audio) — если она подключена.
  *
  * ЗАЧЕМ ОЦЕНКА НЕ ЛОМАЕТ ЦИКЛ. Оценка — дополнительный сигнал, а не
@@ -230,6 +250,23 @@ export async function runRefineIterations({
     ? input.code
     : compileTrackSpec(currentPlan);
   let currentMetrics = baseline;
+
+  // Полосы слоёв кандидата: без них срез (set_part_filter) нечем подтвердить
+  // и операция будет отклонена. Базовый кандидат рендерим один раз тем же
+  // детерминированным движком, что и остальной цикл (D-104).
+  ctx.layerBands = {};
+  try {
+    const baselineRender = await render({ code: currentCode, spec: currentPlan, iteration: 0 });
+    ctx.layerBands = await measureStemsBands(baselineRender);
+  } catch {
+    // Рендер базы не удался — срезам в этой сессии не будет, а не будет
+    // среза «на глаз».
+    ctx.layerBands = {};
+  }
+  // Полосы оригинала: для отчёта (сравнение баланса «оригинал против
+  // кандидата») и для контекста модели.
+  ctx.referenceBands = await measureStemsBands(reference);
+
   let best = {
     iteration: 0,
     label: 'baseline',
@@ -365,6 +402,10 @@ export async function runRefineIterations({
       log.push(`итерация ${iteration}: ${reason}`);
       continue;
     }
+
+    // Полосы нового кандидата: следующая итерация будет предлагать срезы
+    // уже по свежему измерению.
+    ctx.layerBands = await measureStemsBands(candidate);
 
     // Оценка нового кандидата: она пойдёт в payload СЛЕДУЮЩЕЙ итерации
     // (там модель увидит, что изменилось со звуком) и в отчёт этой.
