@@ -119,12 +119,19 @@ function httpRequest(url, { method = 'GET', headers, body, timeoutMs }) {
  * @param {string} pathname путь на сервисе
  * @param {object|null} body тело запроса (null — GET)
  */
-async function request(pathname, body, { timeoutMs = DEFAULT_TIMEOUT_MS, stage = 'moss', baseUrl, headers, raw } = {}) {
+async function request(pathname, body, { timeoutMs = DEFAULT_TIMEOUT_MS, stage = 'moss', baseUrl, headers, raw, method } = {}) {
   let response;
   try {
     const payload = body === undefined ? undefined : JSON.stringify(body);
+    // Метод определяется явно: сырое аудио тоже уходит POST-ом. Раньше
+    // здесь стояло «payload === undefined ? GET : POST», из-за чего
+    // запрос сырыми байтами уходил GET-ом с телом: сервис отвечал 400,
+    // а остаток тела читался как следующий запрос — и клиент падал с
+    // «Parse Error: Expected HTTP/». Этот путь (аудио из памяти) —
+    // ровно тот, которым пользуется цикл рефайна.
+    const httpMethod = method ?? (payload === undefined && raw === undefined ? 'GET' : 'POST');
     response = await httpRequest(mossUrl(pathname, baseUrl), {
-      method: payload === undefined ? 'GET' : 'POST',
+      method: httpMethod,
       headers: payload === undefined
         ? headers
         : {
@@ -251,6 +258,7 @@ export async function mossAnalyzeBytes(buffer, options = {}) {
   const payload = await request('/analyze', undefined, {
     ...options,
     stage: options.stage || 'analyze',
+    method: 'POST',
     headers: {
       'Content-Type': 'audio/wav',
       'Content-Length': String(body.length),

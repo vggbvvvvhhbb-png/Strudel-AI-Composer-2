@@ -116,6 +116,7 @@ describe('клиент MOSS-Audio', () => {
     const wav = Buffer.from('RIFF....WAVE', 'utf8');
     const result = await mossAnalyzeBytes(wav, { baseUrl, filename: 'candidate.wav' });
     expect(result.text).toMatch(/92 BPM/);
+    expect(lastRequest.method).toBe('POST');
     expect(lastRequest.contentType).toBe('audio/wav');
     expect(lastRequest.filename).toBe('candidate.wav');
     expect(lastRequest.body.equals(wav)).toBe(true);
