@@ -53,6 +53,12 @@ STATE = {
     'requests': 0,
     'errors': 0,
     'last_error': None,
+    # Heartbeat: когда сервис в последний раз реально что-то делал.
+    # «Процесс жив» и «процесс отвечает на запросы» — разные вещи, и
+    # менеджеру процесса нужно видеть разницу (см. process-manager.mjs).
+    'last_request_at': None,
+    'last_request_ok': None,
+    'pending': 0,
 }
 MODEL = None
 PROCESSOR = None
@@ -60,8 +66,23 @@ LOCK = threading.Lock()
 QUANT = '4bit'
 
 
+class AudioFormatError(ValueError):
+    """Аудио не читается как звук: код для Node-слоя — moss-audio-format-error.
+
+    ЗАЧЕМ ОТДЕЛЬНЫЙ КЛАСС. Раньше битый файл ронял обработчик с трейсом
+    Python («RuntimeError: Format not recognised»), и клиент видел 500 с
+    текстом ошибки Python. Теперь это понятный код: файл не звук — так и
+    скажи, без стектрейсов.
+    """
+
+
 def load_audio_file(path, sr=16000):
-    data, srate = sf.read(path, dtype='float32', always_2d=True)
+    try:
+        data, srate = sf.read(path, dtype='float32', always_2d=True)
+    except Exception as e:
+        raise AudioFormatError('аудио не читается: %s' % e)
+    if data.size == 0:
+        raise AudioFormatError('аудио пустое (0 кадров)')
     wav = data.mean(axis=1)
     if srate != sr:
         from math import gcd
@@ -73,7 +94,12 @@ def load_audio_file(path, sr=16000):
 
 def load_audio_bytes(blob, sr=16000):
     import io
-    data, srate = sf.read(io.BytesIO(blob), dtype='float32', always_2d=True)
+    try:
+        data, srate = sf.read(io.BytesIO(blob), dtype='float32', always_2d=True)
+    except Exception as e:
+        raise AudioFormatError('аудио не читается: %s' % e)
+    if data.size == 0:
+        raise AudioFormatError('аудио пустое (0 кадров)')
     wav = data.mean(axis=1)
     if srate != sr:
         from math import gcd
@@ -218,11 +244,15 @@ class Handler(BaseHTTPRequestHandler):
                 'vram_alloc_mb': round(torch.cuda.memory_allocated() / 1024**2, 1),
                 'vram_free_mb': round(free / 1024**2, 1),
                 'vram_total_mb': round(total / 1024**2, 1),
+                'vram_peak_mb': round(torch.cuda.max_memory_allocated() / 1024**2, 1),
                 'model_load_s': STATE['model_load_s'],
                 'uptime_s': round(time.time() - STATE['started_at'], 1),
                 'requests': STATE['requests'],
                 'errors': STATE['errors'],
                 'last_error': STATE['last_error'],
+                'last_request_at': STATE['last_request_at'],
+                'last_request_ok': STATE['last_request_ok'],
+                'pending': STATE['pending'],
             })
             return
         if url.path == '/analyze':
@@ -294,18 +324,33 @@ class Handler(BaseHTTPRequestHandler):
         if STATE['status'] != 'ready':
             self._send(503, {'ok': False, 'error': 'model not ready'})
             return
+        STATE['pending'] += 1
+        STATE['last_request_at'] = time.time()
         try:
             with LOCK:
                 result = analyze(audio_path=path, audio_bytes=audio_bytes, prompt=prompt,
                                  max_new_tokens=max_new_tokens, do_sample=do_sample,
                                  temperature=temperature, top_p=top_p, top_k=top_k)
             STATE['requests'] += 1
+            STATE['last_request_ok'] = True
             self._send(200, {'ok': True, **result})
+        except AudioFormatError as e:
+            # Файл не звук — это не авария сервиса, а понятный отказ по
+            # входным данным. Отдельный код: Node-слой превращает его в
+            # 400 с кодом moss-audio-format-error, а не в 500.
+            STATE['errors'] += 1
+            STATE['last_request_ok'] = False
+            STATE['last_error'] = 'AudioFormatError: %s' % str(e)[:400]
+            self._send(400, {'ok': False, 'error': str(e)[:400],
+                             'code': 'moss-audio-format-error'})
         except Exception as e:
             STATE['errors'] += 1
+            STATE['last_request_ok'] = False
             STATE['last_error'] = '%s: %s' % (type(e).__name__, str(e)[:400])
             traceback.print_exc()
             self._send(500, {'ok': False, 'error': STATE['last_error']})
+        finally:
+            STATE['pending'] = max(0, STATE['pending'] - 1)
 
 
 def main():

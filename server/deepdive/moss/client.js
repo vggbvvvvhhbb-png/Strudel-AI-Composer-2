@@ -27,19 +27,41 @@
 import http from 'node:http';
 import https from 'node:https';
 
+import { MOSS_INVALID_JSON, tryParseJson } from './json.js';
+
 const DEFAULT_BASE_URL = process.env.MOSS_URL || 'http://127.0.0.1:8011';
 // Генерация 300 токенов по 30-секундному треку на RTX 2060 SUPER (4-бит)
-// идёт около 40–60 с. Запас — на медленную машину и на длинный трек.
-const DEFAULT_TIMEOUT_MS = Number(process.env.MOSS_TIMEOUT_MS || 180000);
+// идёт около 15–20 с (замер E-056: 13.5 ток/с на 200 токенов), но на
+// длинном треке или при bf16 с CPU-offload — до 170 с (E-056). Потолок
+// жёсткий: 120 с. Дальше ждать бессмысленно — цикл рефайна должен
+// получить «нет данных» и продолжить, а не висеть.
+const DEFAULT_TIMEOUT_MS = Number(process.env.MOSS_TIMEOUT_MS || 120000);
 
-/** Ошибка сервиса MOSS: понятный текст + стадия, на которой он упал. */
+/**
+ * Коды ошибок сервиса MOSS.
+ *
+ * ЗАЧЕМ КОДЫ, А НЕ ТОЛЬКО ТЕКСТ. По тексту ошибки нельзя ни посчитать
+ * частоту отказов, ни отличить «сервис молчит» от «сервис ответил
+ * мусором». Код — это то, что попадает в отчёт цикла и в метрики.
+ */
+export const MOSS_ERROR_CODES = {
+  timeout: 'moss-timeout',
+  unavailable: 'moss-unavailable',
+  invalidJson: MOSS_INVALID_JSON,
+  http: 'moss-http-error',
+  audioFormat: 'moss-audio-format-error',
+  vram: 'moss-vram-exceeded',
+};
+
+/** Ошибка сервиса MOSS: понятный текст + стадия + машинный код. */
 export class MossError extends Error {
-  constructor(message, { stage = 'moss', detail = null, status = null } = {}) {
+  constructor(message, { stage = 'moss', detail = null, status = null, code = null } = {}) {
     super(message);
     this.name = 'MossError';
     this.stage = stage;
     this.detail = detail;
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -115,20 +137,40 @@ async function request(pathname, body, { timeoutMs = DEFAULT_TIMEOUT_MS, stage =
     });
   } catch (err) {
     if (err?.timedOut) {
-      throw new MossError(`Сервис MOSS не ответил за ${Math.round(timeoutMs / 1000)} с`, { stage });
+      throw new MossError(`Сервис MOSS не ответил за ${Math.round(timeoutMs / 1000)} с`, {
+        stage,
+        code: MOSS_ERROR_CODES.timeout,
+      });
     }
-    throw new MossError(`Сервис MOSS недоступен: ${err?.message || err}`, { stage });
+    throw new MossError(`Сервис MOSS недоступен: ${err?.message || err}`, {
+      stage,
+      code: MOSS_ERROR_CODES.unavailable,
+    });
   }
 
   let payload = null;
-  try {
-    payload = response.text ? JSON.parse(response.text) : null;
-  } catch {
-    throw new MossError('Сервис MOSS вернул не-JSON', { stage, detail: response.text.slice(0, 400), status: response.status });
+  if (response.text) {
+    // Строгий разбор: тело ответа — это JSON или ошибка, а не «примерно
+    // JSON». Разбираем строго (json.js), чтобы мусор не превратился в
+    // молчаливый undefined.
+    const parsed = tryParseJson(response.text);
+    if (!parsed.ok) {
+      throw new MossError('Сервис MOSS вернул не-JSON', {
+        stage,
+        code: MOSS_ERROR_CODES.invalidJson,
+        detail: response.text.slice(0, 400),
+        status: response.status,
+      });
+    }
+    payload = parsed.value;
   }
   if (!response.ok) {
+    const code = payload?.code === 'moss-audio-format-error'
+      ? MOSS_ERROR_CODES.audioFormat
+      : MOSS_ERROR_CODES.http;
     throw new MossError(payload?.error || `Сервис MOSS ответил ${response.status}`, {
       stage,
+      code,
       detail: payload?.last_error ?? null,
       status: response.status,
     });
@@ -147,16 +189,34 @@ export async function mossHealth({ baseUrl = DEFAULT_BASE_URL, timeoutMs = 10000
     url: baseUrl,
     status: payload?.status ?? 'unknown',
     model: payload?.model ?? null,
+    quant: payload?.quant ?? null,
     device: payload?.device ?? null,
+    device_map: payload?.device_map ?? null,
     vram_alloc_mb: payload?.vram_alloc_mb ?? null,
     vram_free_mb: payload?.vram_free_mb ?? null,
     vram_total_mb: payload?.vram_total_mb ?? null,
+    vram_peak_mb: payload?.vram_peak_mb ?? null,
     model_load_s: payload?.model_load_s ?? null,
     uptime_s: payload?.uptime_s ?? null,
     requests: payload?.requests ?? null,
     errors: payload?.errors ?? null,
     last_error: payload?.last_error ?? null,
+    // Heartbeat: когда сервис в последний раз реально что-то делал. Без
+    // этого «процесс жив» не отличить от «процесс жив, но завис на запросе».
+    last_request_at: payload?.last_request_at ?? null,
+    last_request_ok: payload?.last_request_ok ?? null,
+    pending: payload?.pending ?? null,
   };
+}
+
+/**
+ * Корректное завершение сервиса. Отдельная функция, а не «POST /shutdown
+ * куда попало»: менеджер процесса должен знать, что сервис остановился
+ * штатно, а не упал.
+ */
+export async function mossShutdown({ baseUrl = DEFAULT_BASE_URL, timeoutMs = 15000 } = {}) {
+  const payload = await request('/shutdown', {}, { timeoutMs, stage: 'shutdown', baseUrl });
+  return { stopping: Boolean(payload?.stopping), raw: payload };
 }
 
 /**
@@ -217,3 +277,4 @@ function normalizeResult(payload) {
 
 export const MOSS_DEFAULT_BASE_URL = DEFAULT_BASE_URL;
 export const MOSS_DEFAULT_TIMEOUT_MS = DEFAULT_TIMEOUT_MS;
+export { MOSS_INVALID_JSON };
