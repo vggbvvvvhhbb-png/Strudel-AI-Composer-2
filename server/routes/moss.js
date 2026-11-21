@@ -83,7 +83,14 @@ router.get('/api/moss/health', async (_req, res) => {
       });
       return;
     }
-    res.json({ available: true, ...health.health, vram_limit_mb: health.vram_limit_mb });
+    res.json({
+      available: true,
+      ...health.health,
+      vram_limit_mb: health.vram_limit_mb,
+      // Очередь сервиса: видно, что запросы стоят в очереди и сколько
+      // провалилось по таймауту ожидания (moss-queue-timeout).
+      queue: health.queue ?? null,
+    });
   } catch (err) {
     res.status(503).json({
       available: false,

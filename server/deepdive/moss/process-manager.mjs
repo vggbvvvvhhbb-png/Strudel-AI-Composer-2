@@ -52,6 +52,150 @@ function baseUrl(config) {
   return process.env.MOSS_URL || `http://${config.host}:${config.port}`;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ОЧЕРЕДЬ ЗАПРОСОВ
+//
+// ЗАЧЕМ ОЧЕРЕДЬ. Сервис MOSS — один Python-процесс с моделью в VRAM. Две
+// беды приходят от параллельных запросов:
+//
+//   1. Два запроса на запуск (сервис «не отвечает» → значит поднять) приводят
+//      к двум инстансам Python: две копии модели в 8 ГБ VRAM → OOM.
+//   2. Python сериализует разбор под глобальным LOCK (local/moss/moss_service.py:
+//      `with LOCK:`). Второй запрос ждёт внутри Python — и упирается в
+//      таймаут клиента (120 с), не в свой таймаут: он даже не начинал работу.
+//
+// ОЧЕРЕДЬ РЕШАЕТ ОБЕ. Операция идёт в очередь FIFO; вторая не поднимает
+// второй Python, а ждёт освобождения первого. У каждого ожидания свой бюджет
+// (по умолчанию 30 с): не дождался — честная ошибка `moss-queue-timeout`, а не
+// молчаливое зависание и не «таймаут разбора».
+//
+// ГРАНИЦА. Очередь — только внутри процесса Node. Два разных процесса Node её
+// не разделяют: это осознанно (сервис и менеджер живут на одной машине
+// владельца, а параллельные процессы — редкость). Внутри сервиса сериализация
+// всё равно есть, потому что там LOCK.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Настройки очереди. Переопределяются переменными окружения. */
+export const MOSS_QUEUE_CONFIG = {
+  // Сколько заявка ждёт своей очереди. По умолчанию 30 с: дольше ждать
+  // бессмысленно — вызывающий всё равно получит «нет данных».
+  queueTimeoutMs: Number(process.env.MOSS_QUEUE_TIMEOUT_MS || 30000),
+  // Сколько заявок может ждать одновременно. Больше — переполнение:
+  // отказ сразу, а не падение в бесконечную очередь.
+  maxQueueSize: Number(process.env.MOSS_QUEUE_MAX_SIZE || 8),
+};
+
+/** Внутреннее состояние очереди. */
+const queueState = {
+  running: false,
+  label: null,
+  waiting: [],
+  completed: 0,
+  failed: 0,
+  timedOut: 0,
+  overflowed: 0,
+  lastWaitMs: null,
+  lastStartedAt: null,
+};
+
+/**
+ * Операция в очереди: ждёт своей очереди, затем выполняется.
+ *
+ * @param {Function} task операция без аргументов
+ * @param {object} [options] {label, timeoutMs}
+ * @returns {Promise<unknown>}
+ * @throws {MossError} с кодом moss-queue-timeout, если ожидание истекло
+ */
+export function runMossQueued(task, { label = 'moss', timeoutMs = MOSS_QUEUE_CONFIG.queueTimeoutMs } = {}) {
+  if (typeof task !== 'function') {
+    throw new TypeError('runMossQueued: task должна быть функцией');
+  }
+  return new Promise((resolve, reject) => {
+    if (queueState.waiting.length >= MOSS_QUEUE_CONFIG.maxQueueSize) {
+      queueState.overflowed += 1;
+      reject(new MossError(
+        `Очередь MOSS переполнена: ждущих ${queueState.waiting.length}, максимум ${MOSS_QUEUE_CONFIG.maxQueueSize}`,
+        { stage: 'queue', code: MOSS_ERROR_CODES.queueTimeout },
+      ));
+      return;
+    }
+    const entry = { task, resolve, reject, label, enqueuedAt: Date.now(), timer: null };
+    entry.timer = setTimeout(() => {
+      const index = queueState.waiting.indexOf(entry);
+      // Уже взяли в работу — таймаут ожидания больше не про эту заявку.
+      if (index < 0) return;
+      queueState.waiting.splice(index, 1);
+      queueState.timedOut += 1;
+      reject(new MossError(
+        `Очередь MOSS: ожидание своей очереди превысило ${Math.round(timeoutMs / 1000)} с`
+        + ` (в работе «${queueState.label ?? '—'}»)`,
+        { stage: 'queue', code: MOSS_ERROR_CODES.queueTimeout },
+      ));
+    }, timeoutMs);
+    if (typeof entry.timer.unref === 'function') entry.timer.unref();
+    queueState.waiting.push(entry);
+    drainQueue();
+  });
+}
+
+/** Забрать следующую заявку, если очередь свободна. */
+function drainQueue() {
+  if (queueState.running) return;
+  const entry = queueState.waiting.shift();
+  if (!entry) return;
+  queueState.running = true;
+  queueState.label = entry.label;
+  queueState.lastStartedAt = Date.now();
+  queueState.lastWaitMs = queueState.lastStartedAt - entry.enqueuedAt;
+  if (entry.timer) clearTimeout(entry.timer);
+  // Смена состояния — ДО того, как заявка получит ответ: иначе вызывающий,
+  // вернувшийся из await, увидел бы «очередь занята» там, где она уже
+  // освободилась.
+  const finish = (settled) => {
+    if (settled === 'ok') queueState.completed += 1;
+    else queueState.failed += 1;
+    queueState.running = false;
+    queueState.label = null;
+    drainQueue();
+  };
+  Promise.resolve()
+    .then(() => entry.task())
+    .then(
+      (value) => { finish('ok'); entry.resolve(value); },
+      (err) => { finish('fail'); entry.reject(err); },
+    );
+}
+
+/** Наблюдаемое состояние очереди: видно в /api/moss/health. */
+export function mossQueueStats() {
+  return {
+    running: queueState.running,
+    running_label: queueState.label,
+    waiting: queueState.waiting.length,
+    queue_timeout_ms: MOSS_QUEUE_CONFIG.queueTimeoutMs,
+    max_queue_size: MOSS_QUEUE_CONFIG.maxQueueSize,
+    completed: queueState.completed,
+    failed: queueState.failed,
+    timed_out: queueState.timedOut,
+    overflowed: queueState.overflowed,
+    last_wait_ms: queueState.lastWaitMs,
+    last_started_at: queueState.lastStartedAt,
+  };
+}
+
+/** Сброс состояния очереди — только для тестов. */
+export function resetMossQueue() {
+  queueState.running = false;
+  queueState.label = null;
+  queueState.waiting = [];
+  queueState.completed = 0;
+  queueState.failed = 0;
+  queueState.timedOut = 0;
+  queueState.overflowed = 0;
+  queueState.lastWaitMs = null;
+  queueState.lastStartedAt = null;
+}
+
 /** Путь, по которому реально запускается сервис (ASCII-копия). */
 export function serviceScriptPath(config = MOSS_SERVICE_CONFIG) {
   return path.join(config.runDir, 'moss_service_run.py');
@@ -260,6 +404,11 @@ export async function restartMossService(options = {}) {
  * заранее по цифре в /health и перезапустить процесс, чем ловить
  * исключение в середине цикла рефайна.
  *
+ * ЗАЧЕМ ОЧЕРЕДЬ. Запуск и перезапуск проходят через runMossQueued: два
+ * параллельных вызова не должны поднять два инстанса Python (две копии
+ * модели в 8 ГБ VRAM → OOM). Второй ждёт освобождения первого; если не
+ * дождался за MOSS_QUEUE_TIMEOUT_MS — честная ошибка moss-queue-timeout.
+ *
  * @param {object} [options] {vramLimitMb, quant, port, autoStart}
  */
 export async function ensureMossService(options = {}) {
@@ -271,7 +420,17 @@ export async function ensureMossService(options = {}) {
     if (options.autoStart === false) {
       return { ready: false, restarted: false, reason: status.reason || 'сервис не отвечает' };
     }
-    await startMossService({ ...config, readyTimeoutMs: config.readyTimeoutMs });
+    try {
+      await runMossQueued(
+        () => startMossService({ ...config, readyTimeoutMs: config.readyTimeoutMs }),
+        { label: 'start' },
+      );
+    } catch (err) {
+      if (err?.code === MOSS_ERROR_CODES.queueTimeout) {
+        return { ready: false, restarted: false, reason: err.message, code: err.code };
+      }
+      throw err;
+    }
     status = await mossServiceStatus(config);
     return { ready: status.ready, restarted: true, reason: 'сервис был поднят', health: status.health };
   }
@@ -289,7 +448,22 @@ export async function ensureMossService(options = {}) {
         reason: `VRAM ${vram} МБ выше потолка ${limit} МБ`,
       };
     }
-    await restartMossService(config);
+    try {
+      await runMossQueued(() => restartMossService(config), { label: 'restart' });
+    } catch (err) {
+      if (err?.code === MOSS_ERROR_CODES.queueTimeout) {
+        return {
+          ready: false,
+          restarted: false,
+          vram_exceeded: true,
+          vram_alloc_mb: vram,
+          limit_mb: limit,
+          reason: err.message,
+          code: err.code,
+        };
+      }
+      throw err;
+    }
     const after = await mossServiceStatus(config);
     return {
       ready: after.ready,
@@ -318,11 +492,15 @@ function delay(ms) {
 
 export default {
   MOSS_SERVICE_CONFIG,
+  MOSS_QUEUE_CONFIG,
   serviceScriptPath,
   serviceLogPaths,
   deployServiceSource,
   readServiceLog,
   mossServiceStatus,
+  runMossQueued,
+  mossQueueStats,
+  resetMossQueue,
   startMossService,
   stopMossService,
   restartMossService,

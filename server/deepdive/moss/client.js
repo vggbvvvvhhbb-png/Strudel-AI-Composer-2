@@ -51,6 +51,10 @@ export const MOSS_ERROR_CODES = {
   http: 'moss-http-error',
   audioFormat: 'moss-audio-format-error',
   vram: 'moss-vram-exceeded',
+  // Очередь сервиса: запрос не дождался своей очереди (см.
+  // process-manager.mjs, runMossQueued). Это НЕ таймаут разбора: разбор
+  // даже не начинался.
+  queueTimeout: 'moss-queue-timeout',
 };
 
 /** Ошибка сервиса MOSS: понятный текст + стадия + машинный код. */
