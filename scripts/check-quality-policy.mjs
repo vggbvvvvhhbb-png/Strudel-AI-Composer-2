@@ -58,6 +58,45 @@ try {
 
 // 3. Каждый ключ политики используется промтом (без «мусорных» разделов).
 const used = new Set(keys);
+
+// 3a. Потребители политики вне системного промта.
+//
+// ЗАЧЕМ СПИСОК. Системный промт — не единственный, кто читает политику:
+// числа рефайна живут в коде (server/deepdive/refine/bands.js) и попадают в
+// промт цикла самоулучшения. Ключ без потребителя — мёртвый груз, но
+// потребитель не обязан быть системным промтом.
+//
+// КАК ПРОВЕРЯЕТСЯ. Список нельзя оставить «на веру»: если файл перестанет
+// упоминать ключ, гейт обязан это заметить. Поэтому каждый ключ из списка
+// ищется в указанном файле как подстрока.
+const POLICY_CONSUMERS = [
+  {
+    file: 'server/deepdive/refine/bands.js',
+    keys: [
+      'refine_filters.min_cut_energy_share',
+      'refine_filters.max_cut_band_gap_db',
+      'refine_filters.cutoffs_hpf',
+      'refine_filters.cutoffs_lpf',
+    ],
+  },
+];
+for (const consumer of POLICY_CONSUMERS) {
+  let source = '';
+  try {
+    source = read(consumer.file);
+  } catch (err) {
+    fail(`потребитель политики ${consumer.file} не найден: ${err.message}`);
+    continue;
+  }
+  for (const key of consumer.keys) {
+    if (!source.includes(key)) {
+      fail(`потребитель политики ${consumer.file} больше не читает ключ «${key}» — список POLICY_CONSUMERS устарел`);
+      continue;
+    }
+    used.add(key);
+  }
+}
+
 const walk = (node, path = '') => {
   if (!node || typeof node !== 'object') return;
   for (const [key, value] of Object.entries(node)) {

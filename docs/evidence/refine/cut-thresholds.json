@@ -1,0 +1,3025 @@
+{
+  "generated_by": "scripts/calibrate-cut-thresholds.mjs",
+  "corpus": {
+    "file": "corpus/baseline0/renders.json",
+    "tracks": 30,
+    "bars_per_layer": 12,
+    "from_cycle": 8,
+    "layers": {
+      "bass": [
+        "BASS",
+        "SUB"
+      ],
+      "drums": [
+        "KICK",
+        "SNARE",
+        "HATS",
+        "PERC"
+      ],
+      "other": [
+        "ARP",
+        "CHORDS",
+        "FX",
+        "LEAD",
+        "PAD",
+        "TEXTURE"
+      ]
+    },
+    "samples": 90,
+    "cuts_per_sample": 6
+  },
+  "method": "каждый слой рендерится отдельно (код корпуса размечен партиями $PART:), полосы — measureBands, доля и разница — cutShare из server/deepdive/refine/bands.js",
+  "per_cut": {
+    "hpf:60": {
+      "n": 90,
+      "share_median": 0.313,
+      "share_p05": 0,
+      "share_p95": 0.5497,
+      "gap_median_db": 1.5150000000000001,
+      "gap_p95_db": 21.09
+    },
+    "hpf:150": {
+      "n": 90,
+      "share_median": 0.72065,
+      "share_p05": 0,
+      "share_p95": 0.9472,
+      "gap_median_db": -2.34,
+      "gap_p95_db": 7.1255
+    },
+    "hpf:400": {
+      "n": 90,
+      "share_median": 0.9529,
+      "share_p05": 0,
+      "share_p95": 0.9987,
+      "gap_median_db": -9.97,
+      "gap_p95_db": 0.027499999999999858
+    },
+    "lpf:400": {
+      "n": 90,
+      "share_median": 0.038000000000000006,
+      "share_p05": 0,
+      "share_p95": 0.47646999999999995,
+      "gap_median_db": 9.97,
+      "gap_p95_db": 26.27
+    },
+    "lpf:1500": {
+      "n": 90,
+      "share_median": 0.007299999999999999,
+      "share_p05": 0,
+      "share_p95": 0.08325999999999999,
+      "gap_median_db": 18.520000000000003,
+      "gap_p95_db": 49.12
+    },
+    "lpf:4000": {
+      "n": 90,
+      "share_median": 0.00065,
+      "share_p05": 0,
+      "share_p95": 0.006509999999999999,
+      "gap_median_db": 27.130000000000003,
+      "gap_p95_db": 65.98
+    }
+  },
+  "corpus_wide": {
+    "cuts_measured": 540,
+    "share_median": 0.0404,
+    "share_p05": 0,
+    "share_p95": 0.9683,
+    "gap_median_db": 6.61,
+    "gap_p95_db": 49.3,
+    "gap_p05_db": -11.96,
+    "cluster_noop_cuts": 274,
+    "cluster_cutting_cuts": 222,
+    "cluster_noop_note": "доля энергии в отсекаемой полосе < 5 % — резать нечего",
+    "cluster_cutting_note": "доля энергии в отсекаемой полосе ≥ 25 % — срез режет треть слоя и больше"
+  },
+  "pairs": [
+    {
+      "pair": "bass/hpf:150",
+      "accepted": 30,
+      "of": 30
+    },
+    {
+      "pair": "bass/hpf:400",
+      "accepted": 30,
+      "of": 30
+    },
+    {
+      "pair": "bass/hpf:60",
+      "accepted": 30,
+      "of": 30
+    },
+    {
+      "pair": "bass/lpf:1500",
+      "accepted": 0,
+      "of": 30
+    },
+    {
+      "pair": "bass/lpf:400",
+      "accepted": 0,
+      "of": 30
+    },
+    {
+      "pair": "bass/lpf:4000",
+      "accepted": 0,
+      "of": 30
+    },
+    {
+      "pair": "drums/hpf:150",
+      "accepted": 24,
+      "of": 30
+    },
+    {
+      "pair": "drums/hpf:400",
+      "accepted": 24,
+      "of": 30
+    },
+    {
+      "pair": "drums/hpf:60",
+      "accepted": 24,
+      "of": 30
+    },
+    {
+      "pair": "drums/lpf:1500",
+      "accepted": 0,
+      "of": 30
+    },
+    {
+      "pair": "drums/lpf:400",
+      "accepted": 0,
+      "of": 30
+    },
+    {
+      "pair": "drums/lpf:4000",
+      "accepted": 0,
+      "of": 30
+    },
+    {
+      "pair": "other/hpf:150",
+      "accepted": 5,
+      "of": 30
+    },
+    {
+      "pair": "other/hpf:400",
+      "accepted": 30,
+      "of": 30
+    },
+    {
+      "pair": "other/hpf:60",
+      "accepted": 0,
+      "of": 30
+    },
+    {
+      "pair": "other/lpf:1500",
+      "accepted": 0,
+      "of": 30
+    },
+    {
+      "pair": "other/lpf:400",
+      "accepted": 30,
+      "of": 30
+    },
+    {
+      "pair": "other/lpf:4000",
+      "accepted": 0,
+      "of": 30
+    }
+  ],
+  "candidates": {
+    "min_cut_energy_share": {
+      "current": 0.12,
+      "recommended": 0.12,
+      "rule": "порог ставится в измеренное ПЛАТО: диапазон значений, при которых принятое множество срезов не меняется",
+      "plateau": {
+        "lo": 0.02,
+        "hi": 0.12
+      },
+      "plateau_relation": {
+        "relation": "в плато",
+        "distance": 0
+      },
+      "grid": [
+        {
+          "threshold": 0.02,
+          "accepted": 227,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 0.03,
+          "accepted": 227,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 0.05,
+          "accepted": 227,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 0.08,
+          "accepted": 227,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 0.1,
+          "accepted": 227,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 0.12,
+          "accepted": 227,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 0.15,
+          "accepted": 226,
+          "same_as_previous": false
+        },
+        {
+          "threshold": 0.2,
+          "accepted": 222,
+          "same_as_previous": false
+        },
+        {
+          "threshold": 0.25,
+          "accepted": 222,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 0.3,
+          "accepted": 210,
+          "same_as_previous": false
+        }
+      ],
+      "accepted_at_current": 227,
+      "note": "при пороге 0.12 и допуске 6 дБ принимаются ровно те срезы, где слою есть что резать; в диапазоне 0.02–0.12 принятое множество не меняется вовсе, то есть число держится не на лезвии"
+    },
+    "max_cut_band_gap_db": {
+      "current": 6,
+      "recommended": 6,
+      "rule": "то же правило плато, по допуску разницы уровней",
+      "plateau": {
+        "lo": 8,
+        "hi": 20
+      },
+      "plateau_relation": {
+        "relation": "ниже плато на 2 дБ",
+        "distance": 2
+      },
+      "grid": [
+        {
+          "threshold": 2,
+          "accepted": 202,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 3,
+          "accepted": 217,
+          "same_as_previous": false
+        },
+        {
+          "threshold": 4,
+          "accepted": 222,
+          "same_as_previous": false
+        },
+        {
+          "threshold": 5,
+          "accepted": 222,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 6,
+          "accepted": 227,
+          "same_as_previous": false
+        },
+        {
+          "threshold": 8,
+          "accepted": 234,
+          "same_as_previous": false
+        },
+        {
+          "threshold": 10,
+          "accepted": 234,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 12,
+          "accepted": 234,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 15,
+          "accepted": 234,
+          "same_as_previous": true
+        },
+        {
+          "threshold": 20,
+          "accepted": 234,
+          "same_as_previous": true
+        }
+      ],
+      "accepted_at_current": 227,
+      "note": "3 дБ уже отклоняют часть осмысленных срезов lpf:400 на слое «other» (30 → 25); разница между 6 и 8 дБ — 7 пограничных случаев hpf:150 на «other» из 540, то есть замер не различает эти два значения по существу"
+    }
+  },
+  "samples": [
+    {
+      "track": "b0-01",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.309,
+          "gap_db": 2.64
+        },
+        "hpf:150": {
+          "share": 0.8768,
+          "gap_db": -6.75
+        },
+        "hpf:400": {
+          "share": 0.9968,
+          "gap_db": -22.54
+        },
+        "lpf:400": {
+          "share": 0.0032,
+          "gap_db": 22.54
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 45.38
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 62.69
+        }
+      }
+    },
+    {
+      "track": "b0-01",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3517,
+          "gap_db": 0.57
+        },
+        "hpf:150": {
+          "share": 0.7529,
+          "gap_db": -2.81
+        },
+        "hpf:400": {
+          "share": 0.9628,
+          "gap_db": -11.13
+        },
+        "lpf:400": {
+          "share": 0.0372,
+          "gap_db": 11.13
+        },
+        "lpf:1500": {
+          "share": 0.0062,
+          "gap_db": 19.93
+        },
+        "lpf:4000": {
+          "share": 0.0021,
+          "gap_db": 22.74
+        }
+      }
+    },
+    {
+      "track": "b0-01",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0052,
+          "gap_db": 20.3
+        },
+        "hpf:150": {
+          "share": 0.128,
+          "gap_db": 6.58
+        },
+        "hpf:400": {
+          "share": 0.6871,
+          "gap_db": -2.76
+        },
+        "lpf:400": {
+          "share": 0.3129,
+          "gap_db": 2.76
+        },
+        "lpf:1500": {
+          "share": 0.0165,
+          "gap_db": 15.59
+        },
+        "lpf:4000": {
+          "share": 0.0011,
+          "gap_db": 27.04
+        }
+      }
+    },
+    {
+      "track": "b0-02",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.313,
+          "gap_db": 2.6
+        },
+        "hpf:150": {
+          "share": 0.8822,
+          "gap_db": -6.95
+        },
+        "hpf:400": {
+          "share": 0.997,
+          "gap_db": -22.78
+        },
+        "lpf:400": {
+          "share": 0.003,
+          "gap_db": 22.78
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 45.63
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 62.93
+        }
+      }
+    },
+    {
+      "track": "b0-02",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3479,
+          "gap_db": 0.61
+        },
+        "hpf:150": {
+          "share": 0.748,
+          "gap_db": -2.73
+        },
+        "hpf:400": {
+          "share": 0.9613,
+          "gap_db": -10.97
+        },
+        "lpf:400": {
+          "share": 0.0387,
+          "gap_db": 10.97
+        },
+        "lpf:1500": {
+          "share": 0.0067,
+          "gap_db": 19.65
+        },
+        "lpf:4000": {
+          "share": 0.0023,
+          "gap_db": 22.37
+        }
+      }
+    },
+    {
+      "track": "b0-02",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0053,
+          "gap_db": 20.25
+        },
+        "hpf:150": {
+          "share": 0.1331,
+          "gap_db": 6.43
+        },
+        "hpf:400": {
+          "share": 0.6952,
+          "gap_db": -2.9
+        },
+        "lpf:400": {
+          "share": 0.3048,
+          "gap_db": 2.9
+        },
+        "lpf:1500": {
+          "share": 0.0166,
+          "gap_db": 15.6
+        },
+        "lpf:4000": {
+          "share": 0.0011,
+          "gap_db": 27.09
+        }
+      }
+    },
+    {
+      "track": "b0-03",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.313,
+          "gap_db": 2.6
+        },
+        "hpf:150": {
+          "share": 0.8822,
+          "gap_db": -6.95
+        },
+        "hpf:400": {
+          "share": 0.997,
+          "gap_db": -22.78
+        },
+        "lpf:400": {
+          "share": 0.003,
+          "gap_db": 22.78
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 45.63
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 62.93
+        }
+      }
+    },
+    {
+      "track": "b0-03",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3517,
+          "gap_db": 0.57
+        },
+        "hpf:150": {
+          "share": 0.7529,
+          "gap_db": -2.81
+        },
+        "hpf:400": {
+          "share": 0.9628,
+          "gap_db": -11.13
+        },
+        "lpf:400": {
+          "share": 0.0372,
+          "gap_db": 11.13
+        },
+        "lpf:1500": {
+          "share": 0.0063,
+          "gap_db": 19.92
+        },
+        "lpf:4000": {
+          "share": 0.0022,
+          "gap_db": 22.59
+        }
+      }
+    },
+    {
+      "track": "b0-03",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0054,
+          "gap_db": 20.14
+        },
+        "hpf:150": {
+          "share": 0.1354,
+          "gap_db": 6.35
+        },
+        "hpf:400": {
+          "share": 0.6966,
+          "gap_db": -2.91
+        },
+        "lpf:400": {
+          "share": 0.3034,
+          "gap_db": 2.91
+        },
+        "lpf:1500": {
+          "share": 0.0163,
+          "gap_db": 15.66
+        },
+        "lpf:4000": {
+          "share": 0.0011,
+          "gap_db": 27.17
+        }
+      }
+    },
+    {
+      "track": "b0-04",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.4125,
+          "gap_db": -0.34
+        },
+        "hpf:150": {
+          "share": 0.7939,
+          "gap_db": -3.89
+        },
+        "hpf:400": {
+          "share": 0.9621,
+          "gap_db": -10.43
+        },
+        "lpf:400": {
+          "share": 0.0379,
+          "gap_db": 10.43
+        },
+        "lpf:1500": {
+          "share": 0.0005,
+          "gap_db": 29.14
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 45.95
+        }
+      }
+    },
+    {
+      "track": "b0-04",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3504,
+          "gap_db": 0.64
+        },
+        "hpf:150": {
+          "share": 0.7561,
+          "gap_db": -2.95
+        },
+        "hpf:400": {
+          "share": 0.9618,
+          "gap_db": -11.42
+        },
+        "lpf:400": {
+          "share": 0.0382,
+          "gap_db": 11.42
+        },
+        "lpf:1500": {
+          "share": 0.009,
+          "gap_db": 18.44
+        },
+        "lpf:4000": {
+          "share": 0.0032,
+          "gap_db": 21.08
+        }
+      }
+    },
+    {
+      "track": "b0-04",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0034,
+          "gap_db": 20.98
+        },
+        "hpf:150": {
+          "share": 0.0864,
+          "gap_db": 7.13
+        },
+        "hpf:400": {
+          "share": 0.5153,
+          "gap_db": -0.3
+        },
+        "lpf:400": {
+          "share": 0.4847,
+          "gap_db": 0.3
+        },
+        "lpf:1500": {
+          "share": 0.0847,
+          "gap_db": 7.4
+        },
+        "lpf:4000": {
+          "share": 0.0066,
+          "gap_db": 18.1
+        }
+      }
+    },
+    {
+      "track": "b0-05",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.4129,
+          "gap_db": -0.34
+        },
+        "hpf:150": {
+          "share": 0.7945,
+          "gap_db": -3.91
+        },
+        "hpf:400": {
+          "share": 0.9622,
+          "gap_db": -10.44
+        },
+        "lpf:400": {
+          "share": 0.0378,
+          "gap_db": 10.44
+        },
+        "lpf:1500": {
+          "share": 0.0005,
+          "gap_db": 29.15
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 45.63
+        }
+      }
+    },
+    {
+      "track": "b0-05",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3507,
+          "gap_db": 0.64
+        },
+        "hpf:150": {
+          "share": 0.7565,
+          "gap_db": -2.95
+        },
+        "hpf:400": {
+          "share": 0.9623,
+          "gap_db": -11.43
+        },
+        "lpf:400": {
+          "share": 0.0377,
+          "gap_db": 11.43
+        },
+        "lpf:1500": {
+          "share": 0.0085,
+          "gap_db": 18.51
+        },
+        "lpf:4000": {
+          "share": 0.0028,
+          "gap_db": 21.63
+        }
+      }
+    },
+    {
+      "track": "b0-05",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0035,
+          "gap_db": 20.97
+        },
+        "hpf:150": {
+          "share": 0.0874,
+          "gap_db": 7.1
+        },
+        "hpf:400": {
+          "share": 0.5184,
+          "gap_db": -0.38
+        },
+        "lpf:400": {
+          "share": 0.4816,
+          "gap_db": 0.38
+        },
+        "lpf:1500": {
+          "share": 0.0871,
+          "gap_db": 7.32
+        },
+        "lpf:4000": {
+          "share": 0.0072,
+          "gap_db": 17.76
+        }
+      }
+    },
+    {
+      "track": "b0-06",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.4129,
+          "gap_db": -0.34
+        },
+        "hpf:150": {
+          "share": 0.7945,
+          "gap_db": -3.91
+        },
+        "hpf:400": {
+          "share": 0.9622,
+          "gap_db": -10.44
+        },
+        "lpf:400": {
+          "share": 0.0378,
+          "gap_db": 10.44
+        },
+        "lpf:1500": {
+          "share": 0.0005,
+          "gap_db": 29.15
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 45.63
+        }
+      }
+    },
+    {
+      "track": "b0-06",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3507,
+          "gap_db": 0.64
+        },
+        "hpf:150": {
+          "share": 0.7565,
+          "gap_db": -2.95
+        },
+        "hpf:400": {
+          "share": 0.9623,
+          "gap_db": -11.43
+        },
+        "lpf:400": {
+          "share": 0.0377,
+          "gap_db": 11.43
+        },
+        "lpf:1500": {
+          "share": 0.0085,
+          "gap_db": 18.51
+        },
+        "lpf:4000": {
+          "share": 0.0028,
+          "gap_db": 21.63
+        }
+      }
+    },
+    {
+      "track": "b0-06",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0035,
+          "gap_db": 20.82
+        },
+        "hpf:150": {
+          "share": 0.0843,
+          "gap_db": 7.12
+        },
+        "hpf:400": {
+          "share": 0.4895,
+          "gap_db": 0.13
+        },
+        "lpf:400": {
+          "share": 0.5105,
+          "gap_db": -0.13
+        },
+        "lpf:1500": {
+          "share": 0.0935,
+          "gap_db": 6.86
+        },
+        "lpf:4000": {
+          "share": 0.0076,
+          "gap_db": 17.4
+        }
+      }
+    },
+    {
+      "track": "b0-07",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.6238,
+          "gap_db": -2.55
+        },
+        "hpf:150": {
+          "share": 0.9706,
+          "gap_db": -13.37
+        },
+        "hpf:400": {
+          "share": 0.9993,
+          "gap_db": -29.75
+        },
+        "lpf:400": {
+          "share": 0.0007,
+          "gap_db": 29.75
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 52.55
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 68.95
+        }
+      }
+    },
+    {
+      "track": "b0-07",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:150": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 0
+        }
+      }
+    },
+    {
+      "track": "b0-07",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0035,
+          "gap_db": 21.09
+        },
+        "hpf:150": {
+          "share": 0.0914,
+          "gap_db": 7.11
+        },
+        "hpf:400": {
+          "share": 0.5377,
+          "gap_db": 0.05
+        },
+        "lpf:400": {
+          "share": 0.4623,
+          "gap_db": -0.05
+        },
+        "lpf:1500": {
+          "share": 0.0104,
+          "gap_db": 16.52
+        },
+        "lpf:4000": {
+          "share": 0.0003,
+          "gap_db": 31.63
+        }
+      }
+    },
+    {
+      "track": "b0-08",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.5501,
+          "gap_db": -1.41
+        },
+        "hpf:150": {
+          "share": 0.9476,
+          "gap_db": -10.32
+        },
+        "hpf:400": {
+          "share": 0.9987,
+          "gap_db": -26.34
+        },
+        "lpf:400": {
+          "share": 0.0013,
+          "gap_db": 26.34
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 49.21
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 66.05
+        }
+      }
+    },
+    {
+      "track": "b0-08",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:150": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 0
+        }
+      }
+    },
+    {
+      "track": "b0-08",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0034,
+          "gap_db": 21.58
+        },
+        "hpf:150": {
+          "share": 0.0893,
+          "gap_db": 7.52
+        },
+        "hpf:400": {
+          "share": 0.574,
+          "gap_db": -0.65
+        },
+        "lpf:400": {
+          "share": 0.426,
+          "gap_db": 0.65
+        },
+        "lpf:1500": {
+          "share": 0.0088,
+          "gap_db": 17.53
+        },
+        "lpf:4000": {
+          "share": 0.0003,
+          "gap_db": 32.65
+        }
+      }
+    },
+    {
+      "track": "b0-09",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.6238,
+          "gap_db": -2.55
+        },
+        "hpf:150": {
+          "share": 0.9706,
+          "gap_db": -13.37
+        },
+        "hpf:400": {
+          "share": 0.9993,
+          "gap_db": -29.75
+        },
+        "lpf:400": {
+          "share": 0.0007,
+          "gap_db": 29.75
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 52.55
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 68.95
+        }
+      }
+    },
+    {
+      "track": "b0-09",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:150": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 0
+        }
+      }
+    },
+    {
+      "track": "b0-09",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0035,
+          "gap_db": 21.09
+        },
+        "hpf:150": {
+          "share": 0.0914,
+          "gap_db": 7.11
+        },
+        "hpf:400": {
+          "share": 0.5377,
+          "gap_db": 0.05
+        },
+        "lpf:400": {
+          "share": 0.4623,
+          "gap_db": -0.05
+        },
+        "lpf:1500": {
+          "share": 0.0104,
+          "gap_db": 16.52
+        },
+        "lpf:4000": {
+          "share": 0.0003,
+          "gap_db": 31.63
+        }
+      }
+    },
+    {
+      "track": "b0-10",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3732,
+          "gap_db": 1.49
+        },
+        "hpf:150": {
+          "share": 0.8992,
+          "gap_db": -7.29
+        },
+        "hpf:400": {
+          "share": 0.9973,
+          "gap_db": -22.92
+        },
+        "lpf:400": {
+          "share": 0.0027,
+          "gap_db": 22.92
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 43.75
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 51.04
+        }
+      }
+    },
+    {
+      "track": "b0-10",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.2871,
+          "gap_db": 1.2
+        },
+        "hpf:150": {
+          "share": 0.6659,
+          "gap_db": -1.59
+        },
+        "hpf:400": {
+          "share": 0.9284,
+          "gap_db": -8.49
+        },
+        "lpf:400": {
+          "share": 0.0716,
+          "gap_db": 8.49
+        },
+        "lpf:1500": {
+          "share": 0.018,
+          "gap_db": 15.01
+        },
+        "lpf:4000": {
+          "share": 0.0061,
+          "gap_db": 17.96
+        }
+      }
+    },
+    {
+      "track": "b0-10",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0073,
+          "gap_db": 19.01
+        },
+        "hpf:150": {
+          "share": 0.1598,
+          "gap_db": 5.79
+        },
+        "hpf:400": {
+          "share": 0.7389,
+          "gap_db": -3.6
+        },
+        "lpf:400": {
+          "share": 0.2611,
+          "gap_db": 3.6
+        },
+        "lpf:1500": {
+          "share": 0.0083,
+          "gap_db": 18.81
+        },
+        "lpf:4000": {
+          "share": 0.0007,
+          "gap_db": 29.43
+        }
+      }
+    },
+    {
+      "track": "b0-11",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3731,
+          "gap_db": 1.49
+        },
+        "hpf:150": {
+          "share": 0.8992,
+          "gap_db": -7.29
+        },
+        "hpf:400": {
+          "share": 0.9973,
+          "gap_db": -22.98
+        },
+        "lpf:400": {
+          "share": 0.0027,
+          "gap_db": 22.98
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 45.73
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 63.05
+        }
+      }
+    },
+    {
+      "track": "b0-11",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.2871,
+          "gap_db": 1.2
+        },
+        "hpf:150": {
+          "share": 0.6659,
+          "gap_db": -1.59
+        },
+        "hpf:400": {
+          "share": 0.9284,
+          "gap_db": -8.49
+        },
+        "lpf:400": {
+          "share": 0.0716,
+          "gap_db": 8.49
+        },
+        "lpf:1500": {
+          "share": 0.018,
+          "gap_db": 15.01
+        },
+        "lpf:4000": {
+          "share": 0.0061,
+          "gap_db": 17.96
+        }
+      }
+    },
+    {
+      "track": "b0-11",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0075,
+          "gap_db": 18.9
+        },
+        "hpf:150": {
+          "share": 0.1644,
+          "gap_db": 5.69
+        },
+        "hpf:400": {
+          "share": 0.7455,
+          "gap_db": -3.73
+        },
+        "lpf:400": {
+          "share": 0.2545,
+          "gap_db": 3.73
+        },
+        "lpf:1500": {
+          "share": 0.0081,
+          "gap_db": 18.9
+        },
+        "lpf:4000": {
+          "share": 0.0007,
+          "gap_db": 29.49
+        }
+      }
+    },
+    {
+      "track": "b0-12",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3731,
+          "gap_db": 1.49
+        },
+        "hpf:150": {
+          "share": 0.8992,
+          "gap_db": -7.29
+        },
+        "hpf:400": {
+          "share": 0.9973,
+          "gap_db": -22.98
+        },
+        "lpf:400": {
+          "share": 0.0027,
+          "gap_db": 22.98
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 45.73
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 63.05
+        }
+      }
+    },
+    {
+      "track": "b0-12",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.2871,
+          "gap_db": 1.2
+        },
+        "hpf:150": {
+          "share": 0.6659,
+          "gap_db": -1.59
+        },
+        "hpf:400": {
+          "share": 0.9284,
+          "gap_db": -8.49
+        },
+        "lpf:400": {
+          "share": 0.0716,
+          "gap_db": 8.49
+        },
+        "lpf:1500": {
+          "share": 0.018,
+          "gap_db": 15.01
+        },
+        "lpf:4000": {
+          "share": 0.0061,
+          "gap_db": 17.96
+        }
+      }
+    },
+    {
+      "track": "b0-12",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0077,
+          "gap_db": 18.75
+        },
+        "hpf:150": {
+          "share": 0.1681,
+          "gap_db": 5.57
+        },
+        "hpf:400": {
+          "share": 0.7468,
+          "gap_db": -3.73
+        },
+        "lpf:400": {
+          "share": 0.2532,
+          "gap_db": 3.73
+        },
+        "lpf:1500": {
+          "share": 0.008,
+          "gap_db": 18.95
+        },
+        "lpf:4000": {
+          "share": 0.0006,
+          "gap_db": 29.61
+        }
+      }
+    },
+    {
+      "track": "b0-13",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3504,
+          "gap_db": 1.9
+        },
+        "hpf:150": {
+          "share": 0.8934,
+          "gap_db": -7.19
+        },
+        "hpf:400": {
+          "share": 0.9973,
+          "gap_db": -22.99
+        },
+        "lpf:400": {
+          "share": 0.0027,
+          "gap_db": 22.99
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 45.84
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 63.13
+        }
+      }
+    },
+    {
+      "track": "b0-13",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3528,
+          "gap_db": 0.63
+        },
+        "hpf:150": {
+          "share": 0.7605,
+          "gap_db": -2.95
+        },
+        "hpf:400": {
+          "share": 0.9674,
+          "gap_db": -11.79
+        },
+        "lpf:400": {
+          "share": 0.0326,
+          "gap_db": 11.79
+        },
+        "lpf:1500": {
+          "share": 0.0057,
+          "gap_db": 20.36
+        },
+        "lpf:4000": {
+          "share": 0.0019,
+          "gap_db": 23.28
+        }
+      }
+    },
+    {
+      "track": "b0-13",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0044,
+          "gap_db": 20.85
+        },
+        "hpf:150": {
+          "share": 0.1134,
+          "gap_db": 6.86
+        },
+        "hpf:400": {
+          "share": 0.643,
+          "gap_db": -1.97
+        },
+        "lpf:400": {
+          "share": 0.357,
+          "gap_db": 1.97
+        },
+        "lpf:1500": {
+          "share": 0.0207,
+          "gap_db": 14.66
+        },
+        "lpf:4000": {
+          "share": 0.0026,
+          "gap_db": 23.05
+        }
+      }
+    },
+    {
+      "track": "b0-14",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3745,
+          "gap_db": 1.54
+        },
+        "hpf:150": {
+          "share": 0.909,
+          "gap_db": -7.8
+        },
+        "hpf:400": {
+          "share": 0.9977,
+          "gap_db": -23.67
+        },
+        "lpf:400": {
+          "share": 0.0023,
+          "gap_db": 23.67
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 46.52
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 63.8
+        }
+      }
+    },
+    {
+      "track": "b0-14",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3554,
+          "gap_db": 0.6
+        },
+        "hpf:150": {
+          "share": 0.7636,
+          "gap_db": -3
+        },
+        "hpf:400": {
+          "share": 0.9682,
+          "gap_db": -11.89
+        },
+        "lpf:400": {
+          "share": 0.0318,
+          "gap_db": 11.89
+        },
+        "lpf:1500": {
+          "share": 0.0055,
+          "gap_db": 20.54
+        },
+        "lpf:4000": {
+          "share": 0.0018,
+          "gap_db": 23.44
+        }
+      }
+    },
+    {
+      "track": "b0-14",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0046,
+          "gap_db": 20.5
+        },
+        "hpf:150": {
+          "share": 0.1185,
+          "gap_db": 6.57
+        },
+        "hpf:400": {
+          "share": 0.6357,
+          "gap_db": -1.77
+        },
+        "lpf:400": {
+          "share": 0.3643,
+          "gap_db": 1.77
+        },
+        "lpf:1500": {
+          "share": 0.0204,
+          "gap_db": 14.61
+        },
+        "lpf:4000": {
+          "share": 0.0025,
+          "gap_db": 23.11
+        }
+      }
+    },
+    {
+      "track": "b0-15",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3745,
+          "gap_db": 1.54
+        },
+        "hpf:150": {
+          "share": 0.909,
+          "gap_db": -7.8
+        },
+        "hpf:400": {
+          "share": 0.9977,
+          "gap_db": -23.67
+        },
+        "lpf:400": {
+          "share": 0.0023,
+          "gap_db": 23.67
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 46.52
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 63.8
+        }
+      }
+    },
+    {
+      "track": "b0-15",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3529,
+          "gap_db": 0.63
+        },
+        "hpf:150": {
+          "share": 0.7606,
+          "gap_db": -2.95
+        },
+        "hpf:400": {
+          "share": 0.9673,
+          "gap_db": -11.79
+        },
+        "lpf:400": {
+          "share": 0.0327,
+          "gap_db": 11.79
+        },
+        "lpf:1500": {
+          "share": 0.0057,
+          "gap_db": 20.35
+        },
+        "lpf:4000": {
+          "share": 0.0019,
+          "gap_db": 23.23
+        }
+      }
+    },
+    {
+      "track": "b0-15",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0041,
+          "gap_db": 21.07
+        },
+        "hpf:150": {
+          "share": 0.1085,
+          "gap_db": 7
+        },
+        "hpf:400": {
+          "share": 0.6319,
+          "gap_db": -1.78
+        },
+        "lpf:400": {
+          "share": 0.3681,
+          "gap_db": 1.78
+        },
+        "lpf:1500": {
+          "share": 0.0208,
+          "gap_db": 14.59
+        },
+        "lpf:4000": {
+          "share": 0.0026,
+          "gap_db": 23.08
+        }
+      }
+    },
+    {
+      "track": "b0-16",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3132,
+          "gap_db": 2.59
+        },
+        "hpf:150": {
+          "share": 0.8818,
+          "gap_db": -6.93
+        },
+        "hpf:400": {
+          "share": 0.997,
+          "gap_db": -22.74
+        },
+        "lpf:400": {
+          "share": 0.003,
+          "gap_db": 22.74
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 45.59
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 62.89
+        }
+      }
+    },
+    {
+      "track": "b0-16",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.2872,
+          "gap_db": 1.24
+        },
+        "hpf:150": {
+          "share": 0.669,
+          "gap_db": -1.53
+        },
+        "hpf:400": {
+          "share": 0.9374,
+          "gap_db": -8.83
+        },
+        "lpf:400": {
+          "share": 0.0626,
+          "gap_db": 8.83
+        },
+        "lpf:1500": {
+          "share": 0.0126,
+          "gap_db": 16.69
+        },
+        "lpf:4000": {
+          "share": 0.0044,
+          "gap_db": 19.36
+        }
+      }
+    },
+    {
+      "track": "b0-16",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0058,
+          "gap_db": 19.63
+        },
+        "hpf:150": {
+          "share": 0.1322,
+          "gap_db": 6.21
+        },
+        "hpf:400": {
+          "share": 0.6605,
+          "gap_db": -2.14
+        },
+        "lpf:400": {
+          "share": 0.3395,
+          "gap_db": 2.14
+        },
+        "lpf:1500": {
+          "share": 0.0165,
+          "gap_db": 15.33
+        },
+        "lpf:4000": {
+          "share": 0.001,
+          "gap_db": 27.02
+        }
+      }
+    },
+    {
+      "track": "b0-17",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.313,
+          "gap_db": 2.6
+        },
+        "hpf:150": {
+          "share": 0.8822,
+          "gap_db": -6.95
+        },
+        "hpf:400": {
+          "share": 0.997,
+          "gap_db": -22.78
+        },
+        "lpf:400": {
+          "share": 0.003,
+          "gap_db": 22.78
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 45.63
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 62.93
+        }
+      }
+    },
+    {
+      "track": "b0-17",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3517,
+          "gap_db": 0.57
+        },
+        "hpf:150": {
+          "share": 0.7529,
+          "gap_db": -2.81
+        },
+        "hpf:400": {
+          "share": 0.9628,
+          "gap_db": -11.13
+        },
+        "lpf:400": {
+          "share": 0.0372,
+          "gap_db": 11.13
+        },
+        "lpf:1500": {
+          "share": 0.0063,
+          "gap_db": 19.92
+        },
+        "lpf:4000": {
+          "share": 0.0022,
+          "gap_db": 22.59
+        }
+      }
+    },
+    {
+      "track": "b0-17",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0052,
+          "gap_db": 20.33
+        },
+        "hpf:150": {
+          "share": 0.1321,
+          "gap_db": 6.49
+        },
+        "hpf:400": {
+          "share": 0.6978,
+          "gap_db": -2.96
+        },
+        "lpf:400": {
+          "share": 0.3022,
+          "gap_db": 2.96
+        },
+        "lpf:1500": {
+          "share": 0.0159,
+          "gap_db": 15.79
+        },
+        "lpf:4000": {
+          "share": 0.001,
+          "gap_db": 27.32
+        }
+      }
+    },
+    {
+      "track": "b0-18",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3132,
+          "gap_db": 2.59
+        },
+        "hpf:150": {
+          "share": 0.8818,
+          "gap_db": -6.93
+        },
+        "hpf:400": {
+          "share": 0.997,
+          "gap_db": -22.74
+        },
+        "lpf:400": {
+          "share": 0.003,
+          "gap_db": 22.74
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 45.59
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 62.89
+        }
+      }
+    },
+    {
+      "track": "b0-18",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.327,
+          "gap_db": 0.81
+        },
+        "hpf:150": {
+          "share": 0.7209,
+          "gap_db": -2.3
+        },
+        "hpf:400": {
+          "share": 0.9531,
+          "gap_db": -10.13
+        },
+        "lpf:400": {
+          "share": 0.0469,
+          "gap_db": 10.13
+        },
+        "lpf:1500": {
+          "share": 0.0086,
+          "gap_db": 18.43
+        },
+        "lpf:4000": {
+          "share": 0.003,
+          "gap_db": 21.2
+        }
+      }
+    },
+    {
+      "track": "b0-18",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0052,
+          "gap_db": 20.09
+        },
+        "hpf:150": {
+          "share": 0.1235,
+          "gap_db": 6.51
+        },
+        "hpf:400": {
+          "share": 0.654,
+          "gap_db": -2.06
+        },
+        "lpf:400": {
+          "share": 0.346,
+          "gap_db": 2.06
+        },
+        "lpf:1500": {
+          "share": 0.0157,
+          "gap_db": 15.56
+        },
+        "lpf:4000": {
+          "share": 0.001,
+          "gap_db": 27.39
+        }
+      }
+    },
+    {
+      "track": "b0-19",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.413,
+          "gap_db": -0.35
+        },
+        "hpf:150": {
+          "share": 0.7943,
+          "gap_db": -3.91
+        },
+        "hpf:400": {
+          "share": 0.9621,
+          "gap_db": -10.43
+        },
+        "lpf:400": {
+          "share": 0.0379,
+          "gap_db": 10.43
+        },
+        "lpf:1500": {
+          "share": 0.0005,
+          "gap_db": 29.14
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 45.8
+        }
+      }
+    },
+    {
+      "track": "b0-19",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3284,
+          "gap_db": 0.77
+        },
+        "hpf:150": {
+          "share": 0.7201,
+          "gap_db": -2.38
+        },
+        "hpf:400": {
+          "share": 0.9466,
+          "gap_db": -9.83
+        },
+        "lpf:400": {
+          "share": 0.0534,
+          "gap_db": 9.83
+        },
+        "lpf:1500": {
+          "share": 0.0127,
+          "gap_db": 16.67
+        },
+        "lpf:4000": {
+          "share": 0.0042,
+          "gap_db": 19.69
+        }
+      }
+    },
+    {
+      "track": "b0-19",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0044,
+          "gap_db": 19.77
+        },
+        "hpf:150": {
+          "share": 0.0869,
+          "gap_db": 7.02
+        },
+        "hpf:400": {
+          "share": 0.4982,
+          "gap_db": 0.05
+        },
+        "lpf:400": {
+          "share": 0.5018,
+          "gap_db": -0.05
+        },
+        "lpf:1500": {
+          "share": 0.0861,
+          "gap_db": 7.19
+        },
+        "lpf:4000": {
+          "share": 0.0067,
+          "gap_db": 17.9
+        }
+      }
+    },
+    {
+      "track": "b0-20",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3524,
+          "gap_db": 0.7
+        },
+        "hpf:150": {
+          "share": 0.7669,
+          "gap_db": -3.37
+        },
+        "hpf:400": {
+          "share": 0.9576,
+          "gap_db": -9.96
+        },
+        "lpf:400": {
+          "share": 0.0424,
+          "gap_db": 9.96
+        },
+        "lpf:1500": {
+          "share": 0.0006,
+          "gap_db": 28.68
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 45.49
+        }
+      }
+    },
+    {
+      "track": "b0-20",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3501,
+          "gap_db": 0.64
+        },
+        "hpf:150": {
+          "share": 0.7554,
+          "gap_db": -2.93
+        },
+        "hpf:400": {
+          "share": 0.9619,
+          "gap_db": -11.37
+        },
+        "lpf:400": {
+          "share": 0.0381,
+          "gap_db": 11.37
+        },
+        "lpf:1500": {
+          "share": 0.0085,
+          "gap_db": 18.48
+        },
+        "lpf:4000": {
+          "share": 0.0028,
+          "gap_db": 21.62
+        }
+      }
+    },
+    {
+      "track": "b0-20",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0035,
+          "gap_db": 21.05
+        },
+        "hpf:150": {
+          "share": 0.09,
+          "gap_db": 7.06
+        },
+        "hpf:400": {
+          "share": 0.5298,
+          "gap_db": -0.54
+        },
+        "lpf:400": {
+          "share": 0.4702,
+          "gap_db": 0.54
+        },
+        "lpf:1500": {
+          "share": 0.0815,
+          "gap_db": 7.68
+        },
+        "lpf:4000": {
+          "share": 0.0064,
+          "gap_db": 18.39
+        }
+      }
+    },
+    {
+      "track": "b0-21",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3527,
+          "gap_db": 0.7
+        },
+        "hpf:150": {
+          "share": 0.7675,
+          "gap_db": -3.38
+        },
+        "hpf:400": {
+          "share": 0.9578,
+          "gap_db": -9.98
+        },
+        "lpf:400": {
+          "share": 0.0422,
+          "gap_db": 9.98
+        },
+        "lpf:1500": {
+          "share": 0.0006,
+          "gap_db": 28.7
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 45.42
+        }
+      }
+    },
+    {
+      "track": "b0-21",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3508,
+          "gap_db": 0.63
+        },
+        "hpf:150": {
+          "share": 0.7563,
+          "gap_db": -2.94
+        },
+        "hpf:400": {
+          "share": 0.9622,
+          "gap_db": -11.41
+        },
+        "lpf:400": {
+          "share": 0.0378,
+          "gap_db": 11.41
+        },
+        "lpf:1500": {
+          "share": 0.0085,
+          "gap_db": 18.53
+        },
+        "lpf:4000": {
+          "share": 0.0028,
+          "gap_db": 21.65
+        }
+      }
+    },
+    {
+      "track": "b0-21",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0032,
+          "gap_db": 21.13
+        },
+        "hpf:150": {
+          "share": 0.0837,
+          "gap_db": 7.15
+        },
+        "hpf:400": {
+          "share": 0.5011,
+          "gap_db": -0.08
+        },
+        "lpf:400": {
+          "share": 0.4989,
+          "gap_db": 0.08
+        },
+        "lpf:1500": {
+          "share": 0.0893,
+          "gap_db": 7.06
+        },
+        "lpf:4000": {
+          "share": 0.0071,
+          "gap_db": 17.68
+        }
+      }
+    },
+    {
+      "track": "b0-22",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.5497,
+          "gap_db": -1.41
+        },
+        "hpf:150": {
+          "share": 0.9472,
+          "gap_db": -10.28
+        },
+        "hpf:400": {
+          "share": 0.9987,
+          "gap_db": -26.27
+        },
+        "lpf:400": {
+          "share": 0.0013,
+          "gap_db": 26.27
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 49.12
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 65.98
+        }
+      }
+    },
+    {
+      "track": "b0-22",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:150": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 0
+        }
+      }
+    },
+    {
+      "track": "b0-22",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0038,
+          "gap_db": 21.35
+        },
+        "hpf:150": {
+          "share": 0.0997,
+          "gap_db": 7.29
+        },
+        "hpf:400": {
+          "share": 0.6138,
+          "gap_db": -1.34
+        },
+        "lpf:400": {
+          "share": 0.3862,
+          "gap_db": 1.34
+        },
+        "lpf:1500": {
+          "share": 0.0083,
+          "gap_db": 18.06
+        },
+        "lpf:4000": {
+          "share": 0.0003,
+          "gap_db": 33.09
+        }
+      }
+    },
+    {
+      "track": "b0-23",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.6238,
+          "gap_db": -2.55
+        },
+        "hpf:150": {
+          "share": 0.9706,
+          "gap_db": -13.37
+        },
+        "hpf:400": {
+          "share": 0.9993,
+          "gap_db": -29.75
+        },
+        "lpf:400": {
+          "share": 0.0007,
+          "gap_db": 29.75
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 52.55
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 68.95
+        }
+      }
+    },
+    {
+      "track": "b0-23",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:150": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 0
+        }
+      }
+    },
+    {
+      "track": "b0-23",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0035,
+          "gap_db": 21.09
+        },
+        "hpf:150": {
+          "share": 0.0914,
+          "gap_db": 7.11
+        },
+        "hpf:400": {
+          "share": 0.5377,
+          "gap_db": 0.05
+        },
+        "lpf:400": {
+          "share": 0.4623,
+          "gap_db": -0.05
+        },
+        "lpf:1500": {
+          "share": 0.0104,
+          "gap_db": 16.52
+        },
+        "lpf:4000": {
+          "share": 0.0003,
+          "gap_db": 31.63
+        }
+      }
+    },
+    {
+      "track": "b0-24",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.5497,
+          "gap_db": -1.41
+        },
+        "hpf:150": {
+          "share": 0.9472,
+          "gap_db": -10.28
+        },
+        "hpf:400": {
+          "share": 0.9987,
+          "gap_db": -26.27
+        },
+        "lpf:400": {
+          "share": 0.0013,
+          "gap_db": 26.27
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 49.12
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 65.98
+        }
+      }
+    },
+    {
+      "track": "b0-24",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:150": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "hpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:400": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 0
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 0
+        }
+      }
+    },
+    {
+      "track": "b0-24",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0038,
+          "gap_db": 21.35
+        },
+        "hpf:150": {
+          "share": 0.0997,
+          "gap_db": 7.29
+        },
+        "hpf:400": {
+          "share": 0.6138,
+          "gap_db": -1.34
+        },
+        "lpf:400": {
+          "share": 0.3862,
+          "gap_db": 1.34
+        },
+        "lpf:1500": {
+          "share": 0.0083,
+          "gap_db": 18.06
+        },
+        "lpf:4000": {
+          "share": 0.0003,
+          "gap_db": 33.09
+        }
+      }
+    },
+    {
+      "track": "b0-25",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3571,
+          "gap_db": 1.69
+        },
+        "hpf:150": {
+          "share": 0.8841,
+          "gap_db": -6.7
+        },
+        "hpf:400": {
+          "share": 0.9968,
+          "gap_db": -22.2
+        },
+        "lpf:400": {
+          "share": 0.0032,
+          "gap_db": 22.2
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 44.96
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 62.3
+        }
+      }
+    },
+    {
+      "track": "b0-25",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.2872,
+          "gap_db": 1.2
+        },
+        "hpf:150": {
+          "share": 0.6661,
+          "gap_db": -1.6
+        },
+        "hpf:400": {
+          "share": 0.9281,
+          "gap_db": -8.48
+        },
+        "lpf:400": {
+          "share": 0.0719,
+          "gap_db": 8.48
+        },
+        "lpf:1500": {
+          "share": 0.0182,
+          "gap_db": 14.96
+        },
+        "lpf:4000": {
+          "share": 0.0061,
+          "gap_db": 17.91
+        }
+      }
+    },
+    {
+      "track": "b0-25",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0053,
+          "gap_db": 20.52
+        },
+        "hpf:150": {
+          "share": 0.1318,
+          "gap_db": 6.78
+        },
+        "hpf:400": {
+          "share": 0.7346,
+          "gap_db": -3.69
+        },
+        "lpf:400": {
+          "share": 0.2654,
+          "gap_db": 3.69
+        },
+        "lpf:1500": {
+          "share": 0.0078,
+          "gap_db": 19.23
+        },
+        "lpf:4000": {
+          "share": 0.0006,
+          "gap_db": 30.21
+        }
+      }
+    },
+    {
+      "track": "b0-26",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3424,
+          "gap_db": 2.05
+        },
+        "hpf:150": {
+          "share": 0.8912,
+          "gap_db": -7.14
+        },
+        "hpf:400": {
+          "share": 0.9971,
+          "gap_db": -22.86
+        },
+        "lpf:400": {
+          "share": 0.0029,
+          "gap_db": 22.86
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 45.61
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 62.94
+        }
+      }
+    },
+    {
+      "track": "b0-26",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.2967,
+          "gap_db": 1.1
+        },
+        "hpf:150": {
+          "share": 0.6785,
+          "gap_db": -1.76
+        },
+        "hpf:400": {
+          "share": 0.9329,
+          "gap_db": -8.79
+        },
+        "lpf:400": {
+          "share": 0.0671,
+          "gap_db": 8.79
+        },
+        "lpf:1500": {
+          "share": 0.0166,
+          "gap_db": 15.38
+        },
+        "lpf:4000": {
+          "share": 0.0055,
+          "gap_db": 18.38
+        }
+      }
+    },
+    {
+      "track": "b0-26",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0067,
+          "gap_db": 19.37
+        },
+        "hpf:150": {
+          "share": 0.1527,
+          "gap_db": 5.97
+        },
+        "hpf:400": {
+          "share": 0.7306,
+          "gap_db": -3.44
+        },
+        "lpf:400": {
+          "share": 0.2694,
+          "gap_db": 3.44
+        },
+        "lpf:1500": {
+          "share": 0.0079,
+          "gap_db": 18.98
+        },
+        "lpf:4000": {
+          "share": 0.0006,
+          "gap_db": 29.88
+        }
+      }
+    },
+    {
+      "track": "b0-27",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3437,
+          "gap_db": 2.03
+        },
+        "hpf:150": {
+          "share": 0.8917,
+          "gap_db": -7.16
+        },
+        "hpf:400": {
+          "share": 0.9972,
+          "gap_db": -22.87
+        },
+        "lpf:400": {
+          "share": 0.0028,
+          "gap_db": 22.87
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 45.61
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 62.94
+        }
+      }
+    },
+    {
+      "track": "b0-27",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.2862,
+          "gap_db": 1.21
+        },
+        "hpf:150": {
+          "share": 0.6645,
+          "gap_db": -1.59
+        },
+        "hpf:400": {
+          "share": 0.9266,
+          "gap_db": -8.4
+        },
+        "lpf:400": {
+          "share": 0.0734,
+          "gap_db": 8.4
+        },
+        "lpf:1500": {
+          "share": 0.0188,
+          "gap_db": 14.83
+        },
+        "lpf:4000": {
+          "share": 0.0063,
+          "gap_db": 17.77
+        }
+      }
+    },
+    {
+      "track": "b0-27",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0064,
+          "gap_db": 19.15
+        },
+        "hpf:150": {
+          "share": 0.14,
+          "gap_db": 5.94
+        },
+        "hpf:400": {
+          "share": 0.665,
+          "gap_db": -2.09
+        },
+        "lpf:400": {
+          "share": 0.335,
+          "gap_db": 2.09
+        },
+        "lpf:1500": {
+          "share": 0.0104,
+          "gap_db": 17.35
+        },
+        "lpf:4000": {
+          "share": 0.0008,
+          "gap_db": 28.4
+        }
+      }
+    },
+    {
+      "track": "b0-28",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.375,
+          "gap_db": 1.54
+        },
+        "hpf:150": {
+          "share": 0.909,
+          "gap_db": -7.8
+        },
+        "hpf:400": {
+          "share": 0.9977,
+          "gap_db": -23.65
+        },
+        "lpf:400": {
+          "share": 0.0023,
+          "gap_db": 23.65
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 46.48
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 63.76
+        }
+      }
+    },
+    {
+      "track": "b0-28",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3438,
+          "gap_db": 0.69
+        },
+        "hpf:150": {
+          "share": 0.7464,
+          "gap_db": -2.71
+        },
+        "hpf:400": {
+          "share": 0.9622,
+          "gap_db": -11.13
+        },
+        "lpf:400": {
+          "share": 0.0378,
+          "gap_db": 11.13
+        },
+        "lpf:1500": {
+          "share": 0.0068,
+          "gap_db": 19.57
+        },
+        "lpf:4000": {
+          "share": 0.0023,
+          "gap_db": 22.38
+        }
+      }
+    },
+    {
+      "track": "b0-28",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0042,
+          "gap_db": 20.91
+        },
+        "hpf:150": {
+          "share": 0.1109,
+          "gap_db": 6.9
+        },
+        "hpf:400": {
+          "share": 0.6334,
+          "gap_db": -1.8
+        },
+        "lpf:400": {
+          "share": 0.3666,
+          "gap_db": 1.8
+        },
+        "lpf:1500": {
+          "share": 0.0212,
+          "gap_db": 14.48
+        },
+        "lpf:4000": {
+          "share": 0.0026,
+          "gap_db": 23.01
+        }
+      }
+    },
+    {
+      "track": "b0-29",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3745,
+          "gap_db": 1.54
+        },
+        "hpf:150": {
+          "share": 0.909,
+          "gap_db": -7.8
+        },
+        "hpf:400": {
+          "share": 0.9977,
+          "gap_db": -23.67
+        },
+        "lpf:400": {
+          "share": 0.0023,
+          "gap_db": 23.67
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 46.52
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 63.8
+        }
+      }
+    },
+    {
+      "track": "b0-29",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3535,
+          "gap_db": 0.62
+        },
+        "hpf:150": {
+          "share": 0.7613,
+          "gap_db": -2.96
+        },
+        "hpf:400": {
+          "share": 0.9676,
+          "gap_db": -11.82
+        },
+        "lpf:400": {
+          "share": 0.0324,
+          "gap_db": 11.82
+        },
+        "lpf:1500": {
+          "share": 0.0056,
+          "gap_db": 20.39
+        },
+        "lpf:4000": {
+          "share": 0.0019,
+          "gap_db": 23.32
+        }
+      }
+    },
+    {
+      "track": "b0-29",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.004,
+          "gap_db": 21.08
+        },
+        "hpf:150": {
+          "share": 0.1067,
+          "gap_db": 7.03
+        },
+        "hpf:400": {
+          "share": 0.6243,
+          "gap_db": -1.64
+        },
+        "lpf:400": {
+          "share": 0.3757,
+          "gap_db": 1.64
+        },
+        "lpf:1500": {
+          "share": 0.021,
+          "gap_db": 14.49
+        },
+        "lpf:4000": {
+          "share": 0.0026,
+          "gap_db": 23.01
+        }
+      }
+    },
+    {
+      "track": "b0-30",
+      "layer": "bass",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.375,
+          "gap_db": 1.54
+        },
+        "hpf:150": {
+          "share": 0.909,
+          "gap_db": -7.8
+        },
+        "hpf:400": {
+          "share": 0.9977,
+          "gap_db": -23.65
+        },
+        "lpf:400": {
+          "share": 0.0023,
+          "gap_db": 23.65
+        },
+        "lpf:1500": {
+          "share": 0,
+          "gap_db": 46.48
+        },
+        "lpf:4000": {
+          "share": 0,
+          "gap_db": 63.76
+        }
+      }
+    },
+    {
+      "track": "b0-30",
+      "layer": "drums",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.3268,
+          "gap_db": 0.81
+        },
+        "hpf:150": {
+          "share": 0.7204,
+          "gap_db": -2.29
+        },
+        "hpf:400": {
+          "share": 0.9527,
+          "gap_db": -10.09
+        },
+        "lpf:400": {
+          "share": 0.0473,
+          "gap_db": 10.09
+        },
+        "lpf:1500": {
+          "share": 0.0088,
+          "gap_db": 18.4
+        },
+        "lpf:4000": {
+          "share": 0.0031,
+          "gap_db": 21.08
+        }
+      }
+    },
+    {
+      "track": "b0-30",
+      "layer": "other",
+      "cuts": {
+        "hpf:60": {
+          "share": 0.0046,
+          "gap_db": 20.54
+        },
+        "hpf:150": {
+          "share": 0.1175,
+          "gap_db": 6.64
+        },
+        "hpf:400": {
+          "share": 0.6385,
+          "gap_db": -1.85
+        },
+        "lpf:400": {
+          "share": 0.3615,
+          "gap_db": 1.85
+        },
+        "lpf:1500": {
+          "share": 0.021,
+          "gap_db": 14.53
+        },
+        "lpf:4000": {
+          "share": 0.0026,
+          "gap_db": 23.05
+        }
+      }
+    }
+  ]
+}

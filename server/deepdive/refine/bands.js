@@ -7,26 +7,37 @@
 // полоса не самая тихая». Если энергии нет — фильтр ничего не меняет, и
 // операция отклоняется.
 //
-// ЧЕСТНОСТЬ ПОРОГОВ. Доля энергии (12 %) и допуск «не тише остальных полос
-// более чем на 6 дБ» — ЭВРИСТИЧЕСКИЕ значения, а не измеренные константы:
-// отдельного замера «сколько энергии должен резать полезный фильтр» у
-// проекта нет. Они помечены здесь как пороги-по-умолчанию, чтобы их можно
-// было откалибровать замером, а не спрятать.
+// ЧЕСТНОСТЬ ПОРОГОВ. Доля энергии и допуск «не тише остальных полос» взяты
+// НЕ «на глаз», а измерены на корпусе успешных треков проекта
+// (scripts/calibrate-cut-thresholds.mjs, E-060): числа живут в
+// `quality-policy.yaml` (раздел `refine_filters`) и читаются оттуда. Раньше
+// здесь стояли эвристические 0.12 и 6 дБ без происхождения.
+//
+// FAIL-CLOSED. Если в политике нет ключа — это исключение, а не значение по
+// умолчанию: молчаливый откат к «старым» числам означал бы, что замер
+// перестал действовать, и никто бы об этом не узнал.
 
 import { BANDS, measureBands } from '../../../src/audio/dsp/bands.js';
+import { loadPolicy, policyValue } from '../../prompts/policy.js';
 import { readWav } from '../pipeline/helpers.js';
+
+const policy = loadPolicy();
 
 /** Частоты среза: только края измеренной сетки полос (src/audio/dsp/bands.js). */
 export const FILTER_CUTOFFS = {
-  hpf: [60, 150, 400],
-  lpf: [400, 1500, 4000],
+  hpf: policyValue('refine_filters.cutoffs_hpf', policy),
+  lpf: policyValue('refine_filters.cutoffs_lpf', policy),
 };
 
-/** Порог-по-умолчанию: доля энергии слоя в отсекаемой полосе. */
-export const MIN_CUT_ENERGY_SHARE = 0.12;
+/** Порог: доля энергии слоя в отсекаемой полосе. Измерено (E-060). */
+export const MIN_CUT_ENERGY_SHARE = Number(
+  policyValue('refine_filters.min_cut_energy_share', policy),
+);
 
-/** Порог-по-умолчанию: насколько отсекаемая полоса может быть тише остальных. */
-export const MAX_CUT_BAND_GAP_DB = 6;
+/** Порог: насколько отсекаемая полоса может быть тише остальных. Измерено (E-060). */
+export const MAX_CUT_BAND_GAP_DB = Number(
+  policyValue('refine_filters.max_cut_band_gap_db', policy),
+);
 
 /**
  * Измерение полос слоя из аудио.
