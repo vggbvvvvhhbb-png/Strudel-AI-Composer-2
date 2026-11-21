@@ -103,8 +103,14 @@ export async function readServiceLog(config = MOSS_SERVICE_CONFIG, lines = 40) {
 /**
  * Состояние сервиса. Никогда не бросает: «сервис не отвечает» — это
  * результат, а не исключение (так его видит и маршрут, и менеджер).
+ *
+ * ЗАЧЕМ МЕРЖ С КОНФИГУРАЦИЕЙ. Вызывающий может передать частичные опции
+ * (`{quant, port}` из CLI) — раньше они заменяли конфигурацию целиком, и
+ * `host` пропадал: URL собирался как `http://undefined:8011`, и `status`
+ * отвечал «ENOTFOUND undefined» вместо честного «сервис не отвечает».
  */
-export async function mossServiceStatus(config = MOSS_SERVICE_CONFIG) {
+export async function mossServiceStatus(options = {}) {
+  const config = { ...MOSS_SERVICE_CONFIG, ...options };
   try {
     const health = await mossHealth({ baseUrl: baseUrl(config) });
     return { ready: health.status === 'ready', health };

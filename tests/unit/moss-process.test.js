@@ -156,4 +156,15 @@ describe('состояние сервиса и VRAM-сторож', () => {
     expect(status.ready).toBe(false);
     expect(status.reason).toBeTruthy();
   });
+
+  it('частичные опции не теряют хост: URL не собирается из undefined', async () => {
+    // Регресс: CLI зовёт status с {quant, port}. Раньше опции заменяли
+    // конфигурацию целиком, host пропадал, и ответ был «ENOTFOUND undefined»
+    // вместо честного «сервис не отвечает».
+    delete process.env.MOSS_URL;
+    const status = await mossServiceStatus({ quant: '4bit', port: 9 });
+    expect(status.ready).toBe(false);
+    expect(status.reason).toBeTruthy();
+    expect(status.reason).not.toMatch(/undefined/);
+  });
 });
