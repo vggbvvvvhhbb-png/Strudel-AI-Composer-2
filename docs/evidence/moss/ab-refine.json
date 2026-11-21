@@ -1,0 +1,913 @@
+{
+  "generated_at": "2026-11-21T08:13:48.698Z",
+  "what": "A/B цикла самоулучшения: assess выключен против assess с MOSS-Audio",
+  "engine": "headless Chromium + Strudel (тот же движок, что в студии)",
+  "method": {
+    "bars": 8,
+    "iterations": 3,
+    "reference": "оригинал стенда, отрендеренный тем же движком",
+    "patient": "испорченный двойник: бас ×1.8, пад lpf 700 Гц",
+    "truth": "темп и ноты из спеки оригинала (подтверждено librosa в E-056)"
+  },
+  "table": [
+    {
+      "трек": "92 BPM",
+      "итерации (без MOSS)": 3,
+      "итерации (с MOSS)": 3,
+      "оценка (без MOSS)": 0.6305,
+      "оценка (с MOSS)": 0.6262,
+      "LUFS (без MOSS)": -16.72,
+      "LUFS (с MOSS)": -16.65,
+      "TP (без MOSS)": -1.27,
+      "TP (с MOSS)": -0.45,
+      "вывод": "оценка звука не помогла"
+    },
+    {
+      "трек": "120 BPM",
+      "итерации (без MOSS)": 3,
+      "итерации (с MOSS)": 3,
+      "оценка (без MOSS)": 0.9548,
+      "оценка (с MOSS)": 0.9548,
+      "LUFS (без MOSS)": -15.27,
+      "LUFS (с MOSS)": -16.65,
+      "TP (без MOSS)": 0.01,
+      "TP (с MOSS)": -0.45,
+      "вывод": "разницы нет"
+    },
+    {
+      "трек": "140 BPM",
+      "итерации (без MOSS)": 3,
+      "итерации (с MOSS)": 3,
+      "оценка (без MOSS)": 0.765,
+      "оценка (с MOSS)": 0.7621,
+      "LUFS (без MOSS)": -17.06,
+      "LUFS (с MOSS)": -16.65,
+      "TP (без MOSS)": -2.5,
+      "TP (с MOSS)": -0.45,
+      "вывод": "оценка звука не помогла"
+    }
+  ],
+  "tracks": [
+    {
+      "bpm": 92,
+      "arm_a": {
+        "arm": "без оценки звука",
+        "duration_s": 80.7,
+        "baseline_overall": 0.4762,
+        "baseline_layers": {
+          "rhythm": {
+            "f1": 0.2188,
+            "precision": 0.1458,
+            "recall": 0.4375,
+            "toleranceMs": 50,
+            "matched": 14,
+            "reference_onsets": 32,
+            "candidate_onsets": 96
+          },
+          "bass": {
+            "note_match_ratio": 0.5,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 2,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.9991,
+                "mean_frame_cosine": 0.9973,
+                "mel_bands": 64,
+                "reference_frames": 977,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 0.9998,
+                "mean_frame_cosine": 0.5514,
+                "mel_bands": 64,
+                "reference_frames": 977,
+                "candidate_frames": 749
+              },
+              "other": {
+                "cosine": 0.9622,
+                "mean_frame_cosine": 0.5952,
+                "mel_bands": 64,
+                "reference_frames": 977,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.987,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.0282,
+            "swing_delta": null,
+            "similarity": 0.0282
+          },
+          "loudness": {
+            "lufs_delta_db": 0.98,
+            "twin_lufs_i": -14.04,
+            "reference_lufs_i": -15.01
+          }
+        },
+        "best_layers": {
+          "rhythm": {
+            "f1": 0.2222,
+            "precision": 0.1837,
+            "recall": 0.2813,
+            "toleranceMs": 50,
+            "matched": 9,
+            "reference_onsets": 32,
+            "candidate_onsets": 49
+          },
+          "bass": {
+            "note_match_ratio": 1,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 1,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.9997,
+                "mean_frame_cosine": 0.9992,
+                "mel_bands": 64,
+                "reference_frames": 977,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 1,
+                "mean_frame_cosine": 0.2737,
+                "mel_bands": 64,
+                "reference_frames": 977,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.9999,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.028,
+            "swing_delta": null,
+            "similarity": 0.028
+          },
+          "loudness": {
+            "lufs_delta_db": -1.7,
+            "twin_lufs_i": -16.72,
+            "reference_lufs_i": -15.01
+          }
+        },
+        "best_overall": 0.6305,
+        "delta_overall": 0.1543,
+        "iterations_done": 3,
+        "iterations_ok": 4,
+        "stop_reason": "бюджет итераций",
+        "stop_detail": "итераций: 3",
+        "applied": [
+          "паттерн нот bass: c2 ~ ~ ~",
+          "слой other выключен (партии: pad)",
+          "громкость слоя drums: 1.2 (kick: динамика групп → 1.2; hats: динамика групп → 1.2)",
+          "громкость слоя bass: 1.2 (bass: громкость → 1.2)",
+          "громкость слоя drums: 0.7 (kick: динамика групп → 0.7; hats: динамика групп → 0.7)",
+          "громкость слоя bass: 0.7 (bass: громкость → 0.7)"
+        ],
+        "quality": {
+          "lufs_i": -16.72,
+          "true_peak_dbtp": -1.27
+        },
+        "issues_seen": 0,
+        "log": [
+          "baseline: общая оценка 0.4762",
+          "итерация 1: паттерн нот bass: c2 ~ ~ ~",
+          "итерация 1: слой other выключен (партии: pad)",
+          "итерация 1: общая оценка 0.4762 → 0.6293 (дельта 0.1531)",
+          "итерация 2: громкость слоя drums: 1.2 (kick: динамика групп → 1.2; hats: динамика групп → 1.2)",
+          "итерация 2: громкость слоя bass: 1.2 (bass: громкость → 1.2)",
+          "итерация 2: общая оценка 0.4762 → 0.6305 (дельта 0.1543)",
+          "итерация 3: громкость слоя drums: 0.7 (kick: динамика групп → 0.7; hats: динамика групп → 0.7)",
+          "итерация 3: громкость слоя bass: 0.7 (bass: громкость → 0.7)",
+          "итерация 3: общая оценка 0.4762 → 0.6305 (дельта 0.1543)",
+          "стоп: бюджет итераций исчерпан (3)"
+        ]
+      },
+      "arm_b": {
+        "arm": "с оценкой звука (MOSS)",
+        "duration_s": 64.2,
+        "baseline_overall": 0.4762,
+        "baseline_layers": {
+          "rhythm": {
+            "f1": 0.2188,
+            "precision": 0.1458,
+            "recall": 0.4375,
+            "toleranceMs": 50,
+            "matched": 14,
+            "reference_onsets": 32,
+            "candidate_onsets": 96
+          },
+          "bass": {
+            "note_match_ratio": 0.5,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 2,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.9991,
+                "mean_frame_cosine": 0.9973,
+                "mel_bands": 64,
+                "reference_frames": 977,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 0.9998,
+                "mean_frame_cosine": 0.5514,
+                "mel_bands": 64,
+                "reference_frames": 977,
+                "candidate_frames": 749
+              },
+              "other": {
+                "cosine": 0.9622,
+                "mean_frame_cosine": 0.5952,
+                "mel_bands": 64,
+                "reference_frames": 977,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.987,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.0282,
+            "swing_delta": null,
+            "similarity": 0.0282
+          },
+          "loudness": {
+            "lufs_delta_db": 0.98,
+            "twin_lufs_i": -14.04,
+            "reference_lufs_i": -15.01
+          }
+        },
+        "best_layers": {
+          "rhythm": {
+            "f1": 0.2188,
+            "precision": 0.1458,
+            "recall": 0.4375,
+            "toleranceMs": 50,
+            "matched": 14,
+            "reference_onsets": 32,
+            "candidate_onsets": 96
+          },
+          "bass": {
+            "note_match_ratio": 1,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 1,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.9991,
+                "mean_frame_cosine": 0.9973,
+                "mel_bands": 64,
+                "reference_frames": 977,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 0.9998,
+                "mean_frame_cosine": 0.2737,
+                "mel_bands": 64,
+                "reference_frames": 977,
+                "candidate_frames": 749
+              },
+              "other": {
+                "cosine": 0.9622,
+                "mean_frame_cosine": 0.5952,
+                "mel_bands": 64,
+                "reference_frames": 977,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.987,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.0282,
+            "swing_delta": null,
+            "similarity": 0.0282
+          },
+          "loudness": {
+            "lufs_delta_db": -1.64,
+            "twin_lufs_i": -16.65,
+            "reference_lufs_i": -15.01
+          }
+        },
+        "best_overall": 0.6262,
+        "delta_overall": 0.15,
+        "iterations_done": 3,
+        "iterations_ok": 2,
+        "stop_reason": "бюджет итераций",
+        "stop_detail": "итераций: 3",
+        "applied": [
+          "паттерн нот bass: c2 ~ ~ ~"
+        ],
+        "quality": {
+          "lufs_i": -16.65,
+          "true_peak_dbtp": -0.45
+        },
+        "issues_seen": 1,
+        "log": [
+          "baseline: общая оценка 0.4762",
+          "итерация 1: паттерн нот bass: c2 ~ ~ ~",
+          "итерация 1: общая оценка 0.4762 → 0.6262 (дельта 0.15)",
+          "итерация 2: модель не предложила операций",
+          "итерация 3: модель не предложила операций",
+          "стоп: бюджет итераций исчерпан (3)"
+        ]
+      }
+    },
+    {
+      "bpm": 120,
+      "arm_a": {
+        "arm": "без оценки звука",
+        "duration_s": 57.7,
+        "baseline_overall": 0.8048,
+        "baseline_layers": {
+          "rhythm": {
+            "f1": 0.88,
+            "precision": 0.9167,
+            "recall": 0.8462,
+            "toleranceMs": 50,
+            "matched": 88,
+            "reference_onsets": 104,
+            "candidate_onsets": 96
+          },
+          "bass": {
+            "note_match_ratio": 0.5,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 2,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.9988,
+                "mean_frame_cosine": 0.9957,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 0.9999,
+                "mean_frame_cosine": 0.5514,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              },
+              "other": {
+                "cosine": 0.9634,
+                "mean_frame_cosine": 0.5783,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.9874,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.9999,
+            "swing_delta": null,
+            "similarity": 0.9999
+          },
+          "loudness": {
+            "lufs_delta_db": 0.37,
+            "twin_lufs_i": -14.04,
+            "reference_lufs_i": -14.41
+          }
+        },
+        "best_layers": {
+          "rhythm": {
+            "f1": 0.88,
+            "precision": 0.9167,
+            "recall": 0.8462,
+            "toleranceMs": 50,
+            "matched": 88,
+            "reference_onsets": 104,
+            "candidate_onsets": 96
+          },
+          "bass": {
+            "note_match_ratio": 1,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 1,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.9988,
+                "mean_frame_cosine": 0.9957,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 0.9999,
+                "mean_frame_cosine": 0.5513,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              },
+              "other": {
+                "cosine": 0.9629,
+                "mean_frame_cosine": 0.578,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.9872,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.9999,
+            "swing_delta": null,
+            "similarity": 0.9999
+          },
+          "loudness": {
+            "lufs_delta_db": -0.86,
+            "twin_lufs_i": -15.27,
+            "reference_lufs_i": -14.41
+          }
+        },
+        "best_overall": 0.9548,
+        "delta_overall": 0.15,
+        "iterations_done": 3,
+        "iterations_ok": 3,
+        "stop_reason": "бюджет итераций",
+        "stop_detail": "итераций: 3",
+        "applied": [
+          "паттерн нот bass: c2 ~ ~ ~",
+          "громкость слоя other: 1.29 (pad: громкость → 1.29)"
+        ],
+        "quality": {
+          "lufs_i": -15.27,
+          "true_peak_dbtp": 0.01
+        },
+        "issues_seen": 0,
+        "log": [
+          "baseline: общая оценка 0.8048",
+          "итерация 1: паттерн нот bass: c2 ~ ~ ~",
+          "итерация 1: общая оценка 0.8048 → 0.9548 (дельта 0.15)",
+          "итерация 2: модель не предложила операций",
+          "итерация 3: громкость слоя other: 1.29 (pad: громкость → 1.29)",
+          "итерация 3: общая оценка 0.8048 → 0.9548 (дельта 0.15)",
+          "стоп: бюджет итераций исчерпан (3)"
+        ]
+      },
+      "arm_b": {
+        "arm": "с оценкой звука (MOSS)",
+        "duration_s": 50,
+        "baseline_overall": 0.8048,
+        "baseline_layers": {
+          "rhythm": {
+            "f1": 0.88,
+            "precision": 0.9167,
+            "recall": 0.8462,
+            "toleranceMs": 50,
+            "matched": 88,
+            "reference_onsets": 104,
+            "candidate_onsets": 96
+          },
+          "bass": {
+            "note_match_ratio": 0.5,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 2,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.9988,
+                "mean_frame_cosine": 0.9957,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 0.9999,
+                "mean_frame_cosine": 0.5514,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              },
+              "other": {
+                "cosine": 0.9634,
+                "mean_frame_cosine": 0.5783,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.9874,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.9999,
+            "swing_delta": null,
+            "similarity": 0.9999
+          },
+          "loudness": {
+            "lufs_delta_db": 0.37,
+            "twin_lufs_i": -14.04,
+            "reference_lufs_i": -14.41
+          }
+        },
+        "best_layers": {
+          "rhythm": {
+            "f1": 0.88,
+            "precision": 0.9167,
+            "recall": 0.8462,
+            "toleranceMs": 50,
+            "matched": 88,
+            "reference_onsets": 104,
+            "candidate_onsets": 96
+          },
+          "bass": {
+            "note_match_ratio": 1,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 1,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.9988,
+                "mean_frame_cosine": 0.9957,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 0.9999,
+                "mean_frame_cosine": 0.5513,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              },
+              "other": {
+                "cosine": 0.9634,
+                "mean_frame_cosine": 0.5783,
+                "mel_bands": 64,
+                "reference_frames": 749,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.9874,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.9999,
+            "swing_delta": null,
+            "similarity": 0.9999
+          },
+          "loudness": {
+            "lufs_delta_db": -2.24,
+            "twin_lufs_i": -16.65,
+            "reference_lufs_i": -14.41
+          }
+        },
+        "best_overall": 0.9548,
+        "delta_overall": 0.15,
+        "iterations_done": 3,
+        "iterations_ok": 2,
+        "stop_reason": "бюджет итераций",
+        "stop_detail": "итераций: 3",
+        "applied": [
+          "паттерн нот bass: c2 ~ ~ ~"
+        ],
+        "quality": {
+          "lufs_i": -16.65,
+          "true_peak_dbtp": -0.45
+        },
+        "issues_seen": 1,
+        "log": [
+          "baseline: общая оценка 0.8048",
+          "итерация 1: паттерн нот bass: c2 ~ ~ ~",
+          "итерация 1: общая оценка 0.8048 → 0.9548 (дельта 0.15)",
+          "итерация 2: модель не предложила операций",
+          "итерация 3: модель не предложила операций",
+          "стоп: бюджет итераций исчерпан (3)"
+        ]
+      }
+    },
+    {
+      "bpm": 140,
+      "arm_a": {
+        "arm": "без оценки звука",
+        "duration_s": 101.4,
+        "baseline_overall": 0.6121,
+        "baseline_layers": {
+          "rhythm": {
+            "f1": 0.6036,
+            "precision": 0.6979,
+            "recall": 0.5317,
+            "toleranceMs": 50,
+            "matched": 67,
+            "reference_onsets": 126,
+            "candidate_onsets": 96
+          },
+          "bass": {
+            "note_match_ratio": 0.5,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 2,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.998,
+                "mean_frame_cosine": 0.9964,
+                "mel_bands": 64,
+                "reference_frames": 641,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 0.9999,
+                "mean_frame_cosine": 0.56,
+                "mel_bands": 64,
+                "reference_frames": 641,
+                "candidate_frames": 749
+              },
+              "other": {
+                "cosine": 0.9639,
+                "mean_frame_cosine": 0.5983,
+                "mel_bands": 64,
+                "reference_frames": 641,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.9873,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.0401,
+            "swing_delta": null,
+            "similarity": 0.0401
+          },
+          "loudness": {
+            "lufs_delta_db": -0.15,
+            "twin_lufs_i": -14.04,
+            "reference_lufs_i": -13.89
+          }
+        },
+        "best_layers": {
+          "rhythm": {
+            "f1": 0.6036,
+            "precision": 0.6979,
+            "recall": 0.5317,
+            "toleranceMs": 50,
+            "matched": 67,
+            "reference_onsets": 126,
+            "candidate_onsets": 96
+          },
+          "bass": {
+            "note_match_ratio": 1,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 1,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.998,
+                "mean_frame_cosine": 0.9964,
+                "mel_bands": 64,
+                "reference_frames": 641,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 0.9999,
+                "mean_frame_cosine": 0.5599,
+                "mel_bands": 64,
+                "reference_frames": 641,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.999,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.0401,
+            "swing_delta": null,
+            "similarity": 0.0401
+          },
+          "loudness": {
+            "lufs_delta_db": -3.17,
+            "twin_lufs_i": -17.06,
+            "reference_lufs_i": -13.89
+          }
+        },
+        "best_overall": 0.765,
+        "delta_overall": 0.1529,
+        "iterations_done": 3,
+        "iterations_ok": 4,
+        "stop_reason": "бюджет итераций",
+        "stop_detail": "итераций: 3",
+        "applied": [
+          "паттерн нот bass: c2 ~ ~ ~",
+          "слой other выключен (партии: pad)",
+          "громкость слоя drums: 1.44 (kick: динамика групп → 1.44; hats: динамика групп → 1.44)",
+          "громкость слоя drums: 1.44 (kick: динамика групп → 1.44; hats: динамика групп → 1.44)"
+        ],
+        "quality": {
+          "lufs_i": -17.06,
+          "true_peak_dbtp": -2.5
+        },
+        "issues_seen": 0,
+        "log": [
+          "baseline: общая оценка 0.6121",
+          "итерация 1: паттерн нот bass: c2 ~ ~ ~",
+          "итерация 1: слой other выключен (партии: pad)",
+          "итерация 1: общая оценка 0.6121 → 0.765 (дельта 0.1529)",
+          "итерация 2: громкость слоя drums: 1.44 (kick: динамика групп → 1.44; hats: динамика групп → 1.44)",
+          "итерация 2: общая оценка 0.6121 → 0.7133 (дельта 0.1012)",
+          "итерация 2: оценка хуже лучшей — план возвращён к итерации 1",
+          "итерация 3: громкость слоя drums: 1.44 (kick: динамика групп → 1.44; hats: динамика групп → 1.44)",
+          "итерация 3: общая оценка 0.6121 → 0.7133 (дельта 0.1012)",
+          "итерация 3: оценка хуже лучшей — план возвращён к итерации 1",
+          "стоп: бюджет итераций исчерпан (3)"
+        ]
+      },
+      "arm_b": {
+        "arm": "с оценкой звука (MOSS)",
+        "duration_s": 68.5,
+        "baseline_overall": 0.6121,
+        "baseline_layers": {
+          "rhythm": {
+            "f1": 0.6036,
+            "precision": 0.6979,
+            "recall": 0.5317,
+            "toleranceMs": 50,
+            "matched": 67,
+            "reference_onsets": 126,
+            "candidate_onsets": 96
+          },
+          "bass": {
+            "note_match_ratio": 0.5,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 2,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.998,
+                "mean_frame_cosine": 0.9964,
+                "mel_bands": 64,
+                "reference_frames": 641,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 0.9999,
+                "mean_frame_cosine": 0.56,
+                "mel_bands": 64,
+                "reference_frames": 641,
+                "candidate_frames": 749
+              },
+              "other": {
+                "cosine": 0.9639,
+                "mean_frame_cosine": 0.5983,
+                "mel_bands": 64,
+                "reference_frames": 641,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.9873,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.0401,
+            "swing_delta": null,
+            "similarity": 0.0401
+          },
+          "loudness": {
+            "lufs_delta_db": -0.15,
+            "twin_lufs_i": -14.04,
+            "reference_lufs_i": -13.89
+          }
+        },
+        "best_layers": {
+          "rhythm": {
+            "f1": 0.6036,
+            "precision": 0.6979,
+            "recall": 0.5317,
+            "toleranceMs": 50,
+            "matched": 67,
+            "reference_onsets": 126,
+            "candidate_onsets": 96
+          },
+          "bass": {
+            "note_match_ratio": 1,
+            "matched": 1,
+            "reference_count": 1,
+            "candidate_count": 1,
+            "f0_rmse_cents": 0,
+            "octave_agnostic": true,
+            "source": "stem-pitch"
+          },
+          "timbre": {
+            "per_layer": {
+              "drums": {
+                "cosine": 0.998,
+                "mean_frame_cosine": 0.9964,
+                "mel_bands": 64,
+                "reference_frames": 641,
+                "candidate_frames": 749
+              },
+              "bass": {
+                "cosine": 0.9999,
+                "mean_frame_cosine": 0.5599,
+                "mel_bands": 64,
+                "reference_frames": 641,
+                "candidate_frames": 749
+              },
+              "other": {
+                "cosine": 0.9639,
+                "mean_frame_cosine": 0.5983,
+                "mel_bands": 64,
+                "reference_frames": 641,
+                "candidate_frames": 749
+              }
+            },
+            "cosine": 0.9873,
+            "mel_bands": 64
+          },
+          "groove": {
+            "envelope_correlation": 0.0401,
+            "swing_delta": null,
+            "similarity": 0.0401
+          },
+          "loudness": {
+            "lufs_delta_db": -2.77,
+            "twin_lufs_i": -16.65,
+            "reference_lufs_i": -13.89
+          }
+        },
+        "best_overall": 0.7621,
+        "delta_overall": 0.15,
+        "iterations_done": 3,
+        "iterations_ok": 2,
+        "stop_reason": "бюджет итераций",
+        "stop_detail": "итераций: 3",
+        "applied": [
+          "паттерн нот bass: c2 ~ ~ ~"
+        ],
+        "quality": {
+          "lufs_i": -16.65,
+          "true_peak_dbtp": -0.45
+        },
+        "issues_seen": 1,
+        "log": [
+          "baseline: общая оценка 0.6121",
+          "итерация 1: паттерн нот bass: c2 ~ ~ ~",
+          "итерация 1: общая оценка 0.6121 → 0.7621 (дельта 0.15)",
+          "итерация 2: модель не предложила операций",
+          "итерация 3: модель не предложила операций",
+          "стоп: бюджет итераций исчерпан (3)"
+        ]
+      }
+    }
+  ]
+}
