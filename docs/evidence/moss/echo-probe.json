@@ -1,0 +1,77 @@
+{
+  "generated_by": "scripts/moss-echo-probe.mjs",
+  "prompt": "You are a sound engineer listening to a music mix. Judge ONLY the quality of the mix and the genre characteristics. You are FORBIDDEN to state the tempo in BPM and the key or tonality. If you are unsure about something, write \"unknown\". Focus on mix problems: \"muddy low-mid\", \"boomy bass\", \"harsh highs\", \"lack of stereo width\", \"thin low end\", \"clipping\", \"narrow dynamics\". Answer with ONLY a JSON object and nothing else: {\"mix_issues\": [\"...\"], \"instruments\": [\"...\"], \"mood\": \"...\", \"strengths\": [\"...\"]}.",
+  "unique_texts": 4,
+  "unique_issue_sets": 2,
+  "verdict": "Различает: ответы на разные сигналы различаются",
+  "signals": [
+    {
+      "id": "white-noise",
+      "title": "белый шум 10 с",
+      "elapsed_s": 6.9,
+      "text": "{\"mix_issues\": [\"muddy low-mid\", \"boomy bass\", \"harsh highs\", \"lack of stereo width\", \"thin low end\", \"clipping\", \"narrow dynamics\"], \"instruments\": [\"electric guitar\", \"drums\", \"bass\", \"synthesizer\"], \"mood\": \"aggressive\", \"strengths\": [\"fast tempo\", \"distorted guitar\", \"driving rhythm\"]}",
+      "mix_issues": [
+        "muddy low-mid",
+        "boomy bass",
+        "harsh highs",
+        "lack of stereo width",
+        "thin low end",
+        "clipping",
+        "narrow dynamics"
+      ],
+      "audio_seconds": 10,
+      "new_tokens": 90,
+      "tokens_per_s": 13.06
+    },
+    {
+      "id": "sine-1k",
+      "title": "синус 1 кГц 10 с",
+      "elapsed_s": 4.2,
+      "text": "{\"mix_issues\": [\"muddy low-mid\", \"thin low end\", \"lack of stereo width\"], \"instruments\": [\"synthesizer\"], \"mood\": \"neutral\", \"strengths\": [\"clean high end\", \"consistent volume\"]}",
+      "mix_issues": [
+        "muddy low-mid",
+        "thin low end",
+        "lack of stereo width"
+      ],
+      "audio_seconds": 10,
+      "new_tokens": 53,
+      "tokens_per_s": 12.62
+    },
+    {
+      "id": "click",
+      "title": "тишина с щелчком 10 с",
+      "elapsed_s": 6.8,
+      "text": "{\"mix_issues\": [\"muddy low-mid\", \"boomy bass\", \"harsh highs\", \"lack of stereo width\", \"thin low end\", \"clipping\", \"narrow dynamics\"], \"instruments\": [\"electric guitar\", \"bass guitar\", \"drums\", \"synthesizer\"], \"mood\": \"energetic and raw\", \"strengths\": [\"fast tempo\", \"driving rhythm\", \"immediate impact\"]}",
+      "mix_issues": [
+        "muddy low-mid",
+        "boomy bass",
+        "harsh highs",
+        "lack of stereo width",
+        "thin low end",
+        "clipping",
+        "narrow dynamics"
+      ],
+      "audio_seconds": 10,
+      "new_tokens": 93,
+      "tokens_per_s": 13.79
+    },
+    {
+      "id": "project-track",
+      "title": "настоящий трек проекта",
+      "elapsed_s": 9.7,
+      "text": "{\"mix_issues\": [\"muddy low-mid\", \"boomy bass\", \"harsh highs\", \"lack of stereo width\", \"thin low end\", \"clipping\", \"narrow dynamics\"], \"instruments\": [\"electric guitar\", \"drums\", \"bass\"], \"mood\": \"aggressive and raw\", \"strengths\": [\"high energy\", \"immediate impact\"]}",
+      "mix_issues": [
+        "muddy low-mid",
+        "boomy bass",
+        "harsh highs",
+        "lack of stereo width",
+        "thin low end",
+        "clipping",
+        "narrow dynamics"
+      ],
+      "audio_seconds": 93.91,
+      "new_tokens": 82,
+      "tokens_per_s": 8.64
+    }
+  ]
+}

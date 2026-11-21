@@ -22,6 +22,8 @@ import path from 'node:path';
 import { runDeepDive, buildReference, bassNotesFromPlan } from '../deepdive/pipeline.js';
 import { buildMidi } from '../deepdive/midi.js';
 import { workerHealth, separateStems } from '../deepdive/analysis/client.js';
+// MOSS-Audio в цикл рефайна не подключается (D-178) — см. отказ по флагу
+// assess в /api/deepdive/refine. Сам сервис жив: /api/moss/analyze.
 import { closeRenderWorker, enqueueRender, getRenderWorker } from '../deepdive/render/pool.js';
 import { refineTwin, createWorkerRenderer } from '../deepdive/refine.js';
 import { createJobStore } from '../deepdive/jobs.js';
@@ -374,6 +376,37 @@ router.post('/api/deepdive/analyze', (req, res) => {
  * рендерится и сравнивается заново. Baseline (итерация 0) не меняется.
  */
 router.post('/api/deepdive/refine', async (req, res) => {
+  // ФЛАГ assess УДАЛЁН (D-178), а не «выключен по умолчанию».
+  //
+  // ЗАЧЕМ ОТКАЗ, А НЕ ТИХОЕ ИГНОРИРОВАНИЕ. Замер стенда точности
+  // (scripts/moss-ground-truth.mjs, docs/evidence/moss/ground-truth.json):
+  // на пяти треках с ИЗМЕРЕННЫМИ дефектами (избыточный низ +5.0 дБ в полосе
+  // sub, мутная середина +6.4 дБ в lowMid, резкие верха +6.2 дБ в high, моно,
+  // перегруз 2 % срезанных сэмплов) модель дала верный СТРОГИЙ вердикт в
+  // 2 случаях из 5 (40 %), а новых жалоб относительно чистого контроля — 0.
+  // Проба на эхо (docs/evidence/moss/echo-probe.json): на тишине с одним
+  // щелчком модель перечислила ВСЕ семь проблем из промта и назвала
+  // «fast tempo», «distorted guitar», «driving rhythm».
+  //
+  // То есть вердикты MOSS-Audio-4B (4-бит) не несут информации о дефектах
+  // микса. По решению владельца (точность < 50 % → удалить) оценка больше
+  // не подключается к циклу: цикл считает только по измерениям DSP.
+  //
+  // Что осталось: сервис, клиент и маршрут /api/moss/analyze — ими можно
+  // послушать трек глазами/ушами. Внутренний хук цикла (options.assess) живёт
+  // для A/B-замера scripts/moss-ab-refine.mjs.
+  //
+  // Проверка идёт ДО поиска задачи: флага в API больше нет, поэтому запрос
+  // невалиден независимо от того, существует ли задача.
+  if (req.body?.assess === true) {
+    res.status(400).json({
+      error: 'Флаг assess: true удалён (D-178): точность вердиктов MOSS измерена как 40 % строгих (2/5) при нулевой новизне — оценка больше не подключается к циклу рефайна.',
+      code: 'moss-assessment-removed',
+      measured: 'docs/evidence/moss/ground-truth.json',
+      advice: 'Цикл работает по измерениям DSP. Послушать трек вручную: POST /api/moss/analyze',
+    });
+    return;
+  }
   const jobId = String(req.body?.job || '');
   const job = await jobStore.get(jobId);
   if (!job?.result || !accessGranted(req, job)) {
@@ -417,6 +450,15 @@ router.post('/api/deepdive/refine', async (req, res) => {
       options: {
         render: renderCandidate,
         reference,
+        // Оценка звука аудио-моделью MOSS-Audio в цикл НЕ подключается
+        // (D-178, замер точности 40 % строгих / 0 % новизны). Цикл работает
+        // только по измерениям DSP; см. отказ по флагу assess выше.
+        //
+        // Базовый кандидат (рендер двойника) — чтобы первая итерация
+        // видела оценку того, что сейчас звучит.
+        baselineAudio: job.artifacts?.twinWavPath
+          ? { path: job.artifacts.twinWavPath }
+          : null,
         referenceBassNotes: job.result.stem_descriptors?.bass?.pitch?.notes ?? null,
         referenceSwing: job.result.stem_descriptors?.drums?.onsets?.swing ?? null,
         candidateBassNotes: (plan) => bassNotesFromPlan(plan),

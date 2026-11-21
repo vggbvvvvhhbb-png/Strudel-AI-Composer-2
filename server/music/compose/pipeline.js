@@ -2,6 +2,7 @@
 import { TrackSpecSchema, validateTrackSpec } from '../../../src/schemas/track-spec.schema.js';
 import { ROLES as SPEC_ROLES, SAMPLED_ROLES, ROLE_RE } from '../../../src/schemas/parts.js';
 import { checkSpec } from '../spec/check.js';
+import { groupsFromPattern, SWING_STRAIGHT } from '../spec/swing.js';
 import { formsForStyle, roleFor, rolesForStyle, selectPattern } from '../knowledge/index.js';
 import { detectStyle } from '../references.js';
 import { minedDigest, minedStats } from '../mining/library.js';
@@ -276,6 +277,18 @@ export function repairSpec(raw, style) {
       if (!activeIn.length) continue;
 
       fixedRoles[id] = { ...part, role, sound, pattern, activeIn };
+
+      // Свинг (D-164). Модель задаёт ТОЛЬКО долю свинга: ритм остаётся
+      // библиотечным, а сетку шагов собирает код отсюда. Значение вне шкалы
+      // измерения отбрасываем, а группы строим только из разрешённых имён
+      // сэмплов — иначе ритм не трогаем вовсе.
+      const swing = Number(part.swing);
+      if (!Number.isFinite(swing) || swing < 0 || swing > 1) {
+        delete fixedRoles[id].swing;
+      } else if (swing > SWING_STRAIGHT && sampled && !part.groups?.length) {
+        const groups = groupsFromPattern(pattern, { allowed: allowedSounds });
+        if (groups?.length) fixedRoles[id].groups = groups;
+      }
     }
     next.parts = { ...next.parts, roles: fixedRoles };
   }
@@ -295,13 +308,16 @@ function specMessages(prompt, style, sampleBlock = '', guide = null) {
     'parts: {roles: {...}} — КЛЮЧ записи это идентификатор партии, а НЕ роль:',
     '  ключи вида KICK_1, SNARE_1, HATS_1, PERC_1, BASS_1, PAD_1, CHORDS_1, LEAD_1, ARP_1, FX_1, TEX_1, SUB_1;',
     '  вторая дорожка той же роли — KICK_2;',
-    `  значение партии: {role, activeIn, pattern, sound, effects?}, где role — ровно одно из: ${SPEC_ROLES.join(', ')}.`,
+    `  значение партии: {role, activeIn, pattern, sound, effects?, swing?}, где role — ровно одно из: ${SPEC_ROLES.join(', ')}.`,
     'activeIn — массив имён существующих секций; партия играет во всех секциях с указанным именем.',
     'pattern — mini-нотация, НЕ слова. Допустимы только символы: буквы, цифры,',
     '  пробел, ~ * [ ] < > . , : ! # b + - / | ? @ ( ). Никаких слов и фраз:',
     '  «vinyl rain texture» — ошибка. Для ударных: "bd*4", "~ sd ~ sd", "hh*8".',
     '  Для тональных партий — степени: "0 ~ 2 4", "<0 3 4 0>", "[0 0 3 5]".',
     'sound — ТОЛЬКО из белого списка ниже; другое имя компилятор отвергнет.',
+    'swing? — доля свинга 0.5…0.68: 0.5 — прямая сетка, больше — вторая доля позже.',
+    '  ТОЛЬКО для ударных ролей (hats, perc). Ритм не меняй: сетку шагов и микротайминг',
+    '  собирает компилятор из паттерна, ты задаёшь только долю. Для остальных ролей поле не нужно.',
     'effects?: [{name, params}]; поддерживаются room, delay, gain, lpf, hpf с одним числовым аргументом. Не придумывай методы.',
     'reasoning? — короткое объяснение плана.',
     'План: 2..12 секций, всего 16..96 циклов; энергия и набор активных ролей различаются; гармония развивается.',

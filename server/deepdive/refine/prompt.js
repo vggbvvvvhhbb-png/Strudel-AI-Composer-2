@@ -5,7 +5,9 @@
 
 import { groupsOf, round4 } from './helpers.js';
 import { LAYERS, OP_RULES } from './ops.js';
+import { MAX_CUT_BAND_GAP_DB, MIN_CUT_ENERGY_SHARE } from './bands.js';
 import { sanitize } from './sanitize.js';
+import { deriveMixHints, hintsForPayload } from '../moss/hints.js';
 
 /** Системный промпт цикла самоулучшения. */
 export const REFINE_SYSTEM_PROMPT = `Ты — редактор ПЛАНА музыкального трека для Strudel (https://strudel.cc).
@@ -16,6 +18,24 @@ export const REFINE_SYSTEM_PROMPT = `Ты — редактор ПЛАНА муз
 3. краткую сводку плана (TrackSpec) и список допустимых значений.
 
 Твоя задача — предложить ТИПИЗИРОВАННЫЕ ПРАВКИ ПЛАНА, чтобы двойник лучше совпадал с оригиналом.
+
+ЕСЛИ В ЗАПРОСЕ ЕСТЬ БЛОК moss — это качественная оценка звука аудио-моделью
+(что она услышала в оригинале и в текущем кандидате). Это подсказка, а не
+измерение: числа из блока moss НЕ подтверждают операции и не должны
+переноситься в allowed_values. Ориентируйся на него, когда решаешь, ЧТО
+именно стоит поправить (тембр, баланс, мутность, настроение), и опирайся
+на измерения, когда выбираешь ЗНАЧЕНИЕ операции.
+
+БЛОК moss В ПРОДАКШНЕ НЕ ПРИХОДИТ (D-178): точность вердиктов MOSS-Audio
+измерена как 40 % строгих (2/5) при нулевой новизне — оценка отключена от
+цикла. Блок остаётся только для A/B-замера (scripts/moss-ab-refine.mjs),
+где модель сравнивается с оценкой. Если блока нет — работай только по
+измерениям.
+
+Темп и тональность в оценке модели ОТСУТСТВУЮТ намеренно: она их не
+измеряет, а угадывает (замер E-056: средняя ошибка 22 BPM при согласии
+повторов 1.0). Поэтому темп и лад берутся ТОЛЬКО из measurements, а
+оценка модели может говорить лишь о качестве звука.
 
 Правила ответа:
 - Отвечай ТОЛЬКО одним JSON-объектом вида {"operations": [ {...} ]}. Без пояснений, без markdown-обёрток, без текста вокруг.
@@ -33,7 +53,16 @@ export const REFINE_SYSTEM_PROMPT = `Ты — редактор ПЛАНА муз
 {"op": "set_group_late", "layer": "drums", "role": "snare", "group": 0, "value": 8}
 {"op": "set_layer_enabled", "layer": "bass", "value": false}
 {"op": "set_group_steps", "layer": "drums", "role": "hats", "group": 0, "steps": [0, 4, 8, 12]}
-{"op": "set_note_pattern", "layer": "bass", "value": "c2 ~ c2 ~"}`;
+{"op": "set_note_pattern", "layer": "bass", "value": "c2 ~ c2 ~"}
+{"op": "set_part_filter", "role": "bass", "filter": "hpf", "value": 60}
+
+Про set_part_filter: это единственная операция, где значение берётся не из
+измерения темпа или нот, а из ИЗМЕРЕННОГО СПЕКТРА слоя. Частота среза должна
+быть краем измеренной сетки полос (hpf: 60/150/400, lpf: 400/1500/4000), и
+срез применится, только если в слое действительно есть энергия в
+отсекаемой полосе: не меньше ${Math.round(MIN_CUT_ENERGY_SHARE * 100)} % энергии слоя
+и полоса не тише остальных более чем на ${MAX_CUT_BAND_GAP_DB} дБ. Если такой энергии нет —
+операция будет отклонена, поэтому не предлагай срез «на глаз».`;
 
 /**
  * Разбор ответа модели в список операций.
@@ -106,10 +135,43 @@ function describeOperations() {
 }
 
 /**
+ * Вид оценки MOSS для payload: только текст и оценки модели.
+ *
+ * ЗАЧЕМ ТАК СКРОМНО. Ответ аудио-модели — свободный текст; в payload он
+ * попадает целиком, но обрезан по длине: иначе одна длинная оценка вытеснит
+ * из запроса измерения, ради которых цикл и существует. Пометка `measured:
+ * false` и текст `note` напоминают модели (и человеку в отчёте), что это
+ * оценка, а не замер.
+ */
+function mossView(assessment) {
+  if (!assessment || assessment.available === false) {
+    return {
+      available: false,
+      reason: assessment?.reason || 'нет данных',
+      measured: false,
+      text: '',
+      estimates: {},
+      semantic: null,
+    };
+  }
+  const text = String(assessment.text ?? '');
+  return {
+    available: true,
+    measured: false,
+    text: text.length > 1200 ? `${text.slice(0, 1200)}…` : text,
+    // Числа оценки (темп, тональность) вырезаны на уровне оценки (D-176):
+    // модель их не измеряет, а угадывает.
+    estimates: assessment.estimates ?? {},
+    semantic: assessment.semantic ?? null,
+    note: 'оценка аудио-модели, а не измерение',
+  };
+}
+
+/**
  * Полезная нагрузка для модели: только JSON измерений и метрик плюс
  * разрешённые значения. Никакого аудио, никаких путей.
  */
-export function buildModelPayload({ iteration, baseline, current, measurements, stems, plan, ctx }) {
+export function buildModelPayload({ iteration, baseline, current, measurements, stems, plan, ctx, moss }) {
   const tolerance = ctx.options.bpmTolerancePct / 100;
   const measured = ctx.measuredBpm;
   const bpmRange = measured === null
@@ -129,7 +191,7 @@ export function buildModelPayload({ iteration, baseline, current, measurements, 
       chords: sanitize(stems?.other?.chords ?? []),
     },
   };
-  return {
+  const payload = {
     iteration,
     task: 'предложить типизированные правки плана, чтобы код-двойник лучше совпадал с оригиналом',
     measurements: { ...sanitize(measurements ?? {}), stems: stemView },
@@ -154,4 +216,21 @@ export function buildModelPayload({ iteration, baseline, current, measurements, 
       'не возвращай код и не возвращай текст',
     ],
   };
+  // Блок оценок добавляется только когда оценка реально есть: пустой блок
+  // «нет данных» в каждом запросе только шумит.
+  if (moss && (moss.reference?.available || moss.candidate?.available)) {
+    const hints = hintsForPayload([
+      ...deriveMixHints(moss.reference, { plan }),
+      ...deriveMixHints(moss.candidate, { plan }),
+    ]);
+    payload.moss = {
+      reference: mossView(moss.reference),
+      candidate: mossView(moss.candidate),
+    };
+    // Подсказки: слова модели, переведённые в кандидата на правку. Это
+    // подсказка, а не измерение: значение операции всё равно проверяется по
+    // измеренному спектру слоя.
+    if (hints.length) payload.moss.hints = hints;
+  }
+  return payload;
 }

@@ -36,6 +36,11 @@ import { runTool } from './tools.js';
 import { runNativeAgent } from './native.js';
 import { catalogVersion } from './library.js';
 import { TtlLruCache, cacheKey, isCacheable } from './cache.js';
+import { finalizeAnswer, renderDeterministicAnswer } from './answer/finalize.js';
+import { validateAnswer, runChecklist } from './answer/contract.js';
+import { matchCachedStyle, cachedStyleSummary } from './research/cache-probe.js';
+import { cacheFilePath } from './research/constants.js';
+import { factsFromResult, sourcesFromResult } from './answer/protocol.js';
 
 const { completeChat, streamChat } = llm;
 
@@ -96,6 +101,27 @@ export function detectMode(prompt) {
 }
 
 /**
+ * Результат приёмки из наблюдений.
+ *
+ * Приёмку измеряет один инструмент (`audio_acceptance`). Берём последнее
+ * успешное измерение: если трек правили после замера, честнее сказать «нет
+ * данных», чем выдать приёмку старой версии. Поэтому измерение, у которого
+ * есть результат, и есть ответ; ошибки инструмента — это не измерение.
+ *
+ * @param {Array<{tool?:string, facts?:object}>} observations
+ * @returns {object|null}
+ */
+function acceptanceFromObservations(observations) {
+  let found = null;
+  for (const observation of observations ?? []) {
+    if (observation?.tool !== 'audio_acceptance') continue;
+    const acceptance = observation?.facts?.acceptance ?? null;
+    if (acceptance) found = acceptance;
+  }
+  return found;
+}
+
+/**
  * Короткое резюме результата инструмента — то, что уходит в наблюдение.
  * @param {string} tool
  * @param {object} result
@@ -131,6 +157,28 @@ function summarize(tool, result) {
   if (tool === 'edit_ir') {
     const delta = result.delta ?? {};
     return `трансформ ${result.transform}: оценка ${delta.scoreBefore} → ${delta.scoreAfter}, темп ${delta.bpmBefore} → ${delta.bpmAfter}`;
+  }
+  if (tool === 'style_constants') {
+    if (!result.ok) return result.reason ?? 'констант нет';
+    const c = result.constants ?? {};
+    const bpm = Array.isArray(c.bpm_range) ? `${c.bpm_range[0]}–${c.bpm_range[1]}` : '—';
+    return `константы стиля «${result.style}» ${result.cached ? 'из кэша' : 'записаны'}: `
+      + `${c.genre ?? '—'}, BPM ${bpm}, ключ ${c.typical_key ?? '—'}, `
+      + `уверенность ${c.confidence ?? '—'}, источников ${(c.sources ?? []).length}`;
+  }
+  if (tool === 'audio_acceptance') {
+    if (!result.ok) return result.reason ?? 'приёмку измерить не удалось';
+    const a = result.acceptance ?? {};
+    const m = a.metrics ?? {};
+    const lufs = Number.isFinite(m.lufsI) ? `${m.lufsI} LUFS-I` : 'нет данных';
+    const peak = Number.isFinite(m.truePeakDbtp) ? `${m.truePeakDbtp} dBTP` : 'нет данных';
+    const repeat = a.repeatability
+      ? `Δ ${a.repeatability.lufsDeltaDb} LU (${a.repeatability.passed ? 'пройдена' : 'НЕ пройдена'})`
+      : 'не измерена';
+    return `приёмка ${a.passed ? 'пройдена' : 'НЕ пройдена'}: ${lufs}, true peak ${peak}, `
+      + `клиппинг ${m.clipCount ?? '—'}, повторяемость ${repeat}; `
+      + `ошибки: ${(a.errorCodes ?? []).join(', ') || 'нет'}; `
+      + `предупреждения: ${(a.warningCodes ?? []).join(', ') || 'нет'}`;
   }
   if (tool === 'web_search') {
     if (!result.available) return `интернет недоступен: ${result.reason}`;
@@ -261,7 +309,7 @@ async function ensureComposed({ mode, ctx, bag, observations, degradedTools, pro
  *
  * @param {{
  *   prompt: string,
- *   mode?: string,
+ *   mode?: string|{id?:string},
  *   currentCode?: string|null,
  *   currentIr?: object|null,
  *   history?: Array<{role:string, content:string}>,
@@ -281,7 +329,42 @@ export async function* runAgent({
   env = process.env,
   fetchImpl,
 } = {}) {
-  const mode = modeById(requestedMode || detectMode(prompt));
+  // Режим принимается как id ('research') или как объект режима
+  // ({ id: 'research' }). Молча уходить в «чат» при неверном типе нельзя:
+  // запрос «исследуй стиль» без инструментов — это другой результат, и
+  // потеря режима выглядит как поломка агента (D-172).
+  const modeId = typeof requestedMode === 'string'
+    ? requestedMode
+    : (requestedMode && typeof requestedMode === 'object' ? requestedMode.id : null);
+  const mode = modeById(modeId || detectMode(prompt));
+  if (modeId && mode.id !== modeId) {
+    // Явный запрос режима, которого нет: говорим об этом в лог, а не
+    // делаем вид, что всё идёт как задумано.
+    console.error(`[agent] неизвестный режим «${modeId}» — работаем в «${mode.id}»`);
+  }
+  // Сверка с кэшем стиля: стиль, который уже исследован, не исследуется
+  // заново ни нативным, ни текстовым путём (§2, D-170).
+  const cachedStyle = matchCachedStyle(prompt, { path: cacheFilePath(env) });
+  // Попадание в кэш стиля — ОДИН раз, здесь, до развилки на пути.
+  //
+  // ЗАЧЕМ НЕ В ЦИКЛЕ. Раньше событие `cache_hit` эмитил только нативный
+  // цикл. При откате на текстовый план (провайдер не умеет вызовы
+  // инструментов) факт молча терялся: модель константы из кэша получала, а
+  // панель — нет. Пользователь видел обычный ответ и не знал, что стиль
+  // уже исследован (D-172).
+  //
+  // ПОЧЕМУ ЭТО НЕ «ПОКАЗАНО ПОЛЬЗОВАТЕЛЮ». Событие — локальный факт о кэше,
+  // а не вывод модели. Счётчик «что уже показано» (см. ниже) решает, можно
+  // ли откатиться на текстовый план, и попадание в кэш его не блокирует.
+  if (cachedStyle) {
+    yield {
+      type: 'cache_hit',
+      style: cachedStyle.style,
+      updatedAt: cachedStyle.updatedAt ?? null,
+      sources: cachedStyle.constants?.sources ?? [],
+      summary: cachedStyleSummary(cachedStyle),
+    };
+  }
   const guard = new SessionGuard({
     maxSteps: mode.maxSteps,
     maxToolCalls: mode.maxToolCalls,
@@ -314,6 +397,22 @@ export async function* runAgent({
     const key = cacheKey({ question: prompt, mode: mode.id, catalogVersion: catalogVersion() });
     const cached = cacheable ? answerCache.get(key) : null;
     if (cached && typeof cached === 'object') {
+      // Кэшированный ответ — тот же текст, что видел пользователь, поэтому и
+      // контракт с чек-листом считаем по нему: панель не должна показывать
+      // «нет данных» там, где пункт был проверен.
+      const cachedContract = validateAnswer(cached.answer ?? '', {
+        mode: mode.id,
+        sources: [],
+        code: cached.code ?? null,
+      });
+      const cachedChecklist = runChecklist({
+        text: cached.answer ?? '',
+        code: cached.code ?? null,
+        spec: cached.spec ?? null,
+        errors: [],
+        mode: mode.id,
+        sources: [],
+      });
       yield { type: 'text', text: cached.answer };
       yield { type: 'usage', tokens: 0, costUsd: 0, cached: true, estimated: false, priceKnown: false };
       yield {
@@ -325,6 +424,8 @@ export async function* runAgent({
         toolsUsed: cached.toolsUsed ?? [],
         degraded: [],
         observations: [],
+        contract: cachedContract,
+        checklist: cachedChecklist,
         track: { code: cached.code ?? null, spec: cached.spec ?? null, ir: null },
         guard: guard.snapshot(),
       };
@@ -348,12 +449,23 @@ export async function* runAgent({
         completeChatTools: nativeCaller,
         completeChat: ctx.completeChat,
         onUsage: ctx.onUsage,
+        // Событие о попадании в кэш стиля уже показано выше — одним событием
+        // на весь запуск, независимо от пути.
+        emitCacheHit: false,
       })) {
         if (event.type === 'native_result') {
           nativeResult = event;
           continue;
         }
-        emitted += 1;
+        // Счётчик «что уже показано пользователю» решает, можно ли откатиться
+        // на текстовый план. `cache_hit` — локальный факт о кэше стиля, он
+        // не зависит от модели и приходит ДО первого обращения к ней.
+        // Считать его «выданным» нельзя: иначе при провайдере без вызовов
+        // инструментов агент падал бы вместо отката (D-172).
+        // Событие о кэше показывается выше и сюда не доходит, но правило
+        // остаётся: нативный цикл не должен ломать откат из-за служебного
+        // события.
+        if (event.type !== 'cache_hit') emitted += 1;
         yield event;
       }
     } catch (err) {
@@ -383,14 +495,26 @@ export async function* runAgent({
       for (const event of composed) yield event;
       let answer = nativeResult.answer ?? '';
       let answerSource = nativeResult.answerSource ?? 'model';
-      if (!answer) {
-        answer = deterministicAnswer({
-          plan: { goal: String(prompt).slice(0, 200) },
-          observations,
-          degraded: degradedTools,
-        });
+      // Финализация: §5 (протокол отказов) + §7 (контракт ответа) + §8
+      // (чек-лист). Текст модели сохраняется дословно, недостающее
+      // дописывается отдельным блоком.
+      const finalized = finalizeAnswer({
+        answer,
+        mode: mode.id,
+        goal: String(prompt).slice(0, 200),
+        observations,
+        code: bag.code ?? null,
+        spec: bag.spec ?? null,
+        deniedTools: nativeResult.deniedTools ?? [],
+        acceptance: acceptanceFromObservations(observations),
+        answerSource: answer ? 'model' : 'observations',
+      });
+      answer = finalized.text;
+      if (!answerSource || answerSource === 'observations') {
         answerSource = 'observations';
         yield { type: 'text', text: answer };
+      } else if (finalized.addition) {
+        yield { type: 'text', text: finalized.addition };
       }
 
       const after = usageSummary();
@@ -399,7 +523,10 @@ export async function* runAgent({
       const estimate = measuredTokens > 0 ? null : estimateUsage(answer, prompt);
       const tokens = measuredTokens > 0 ? measuredTokens : estimate.promptTokens + estimate.completionTokens;
 
-      const usesMeasurements = observations.some((obs) => ['compose_spec', 'edit_ir', 'analyze_reference'].includes(obs.tool));
+      // Ответ с измерением в кэш не кладём: числа приёмки устаревают, а
+      // кэшированный ответ показывал бы их как свежие. Приёмка — измерение
+      // ровно в том смысле, как «usesMeasurements» для остальных инструментов.
+      const usesMeasurements = observations.some((obs) => ['compose_spec', 'edit_ir', 'analyze_reference', 'audio_acceptance'].includes(obs.tool));
       if (cacheable && !usesMeasurements && answer.trim()) {
         answerCache.set(key, {
           answer,
@@ -426,6 +553,10 @@ export async function* runAgent({
         toolsUsed: nativeResult.toolsUsed ?? [],
         degraded: degradedTools,
         observations,
+        // Контракт §7 и чек-лист §8 — в обоих путях одинаково: панель и
+        // потребитель видят, что проверено, а что осталось «нет данных».
+        contract: finalized.contract,
+        checklist: finalized.checklist,
         track: {
           code: nativeResult.bag?.code ?? null,
           spec: nativeResult.bag?.spec ?? null,
@@ -446,7 +577,7 @@ export async function* runAgent({
         mode: mode.id,
         prompt,
         tools: mode.tools,
-        context: { code: currentCode },
+        context: { code: currentCode, cachedStyle },
         history,
       }),
       temperature: 0.1,
@@ -472,8 +603,15 @@ export async function* runAgent({
     planSource = 'heuristic';
   }
   // Инструменты вне режима в план не пускаем: режим — это и есть лимит.
+  // Отброшенные инструменты запоминаем: пользователь должен услышать, что
+  // режим не имеет этого инструмента (§5), а не молча получить меньше.
   const allowed = new Set(mode.tools);
-  const steps = (plan.steps ?? []).filter((step) => allowed.has(step.tool));
+  const deniedTools = [];
+  const steps = (plan.steps ?? []).filter((step) => {
+    if (allowed.has(step.tool)) return true;
+    deniedTools.push(step.tool);
+    return false;
+  });
   plan = { ...plan, steps };
 
   yield {
@@ -572,6 +710,10 @@ export async function* runAgent({
       // Длина прочитанного текста: «страница прочитана» — измеримое
       // утверждение, а не «инструмент отработал».
       chars: typeof result?.text === 'string' ? result.text.length : null,
+      // Структурные факты и источники: на них опираются протокол отказов
+      // (§5) и контракт ответа (§7.6).
+      facts: factsFromResult(step.tool, result ?? {}),
+      sources: sourcesFromResult(step.tool, result ?? {}),
     };
     observations.push(observation);
     if (degraded || !ok) degradedTools.push({ tool: step.tool, reason: result?.reason ?? 'без причины' });
@@ -622,7 +764,7 @@ export async function* runAgent({
   });
   for (const event of composed) yield event;
 
-  const usesMeasurements = observations.some((obs) => ['compose_spec', 'edit_ir', 'analyze_reference'].includes(obs.tool));
+  const usesMeasurements = observations.some((obs) => ['compose_spec', 'edit_ir', 'analyze_reference', 'audio_acceptance'].includes(obs.tool));
   const cacheable = isCacheable({ hasHistory: history.length > 0, usesMeasurements });
   const key = cacheKey({ question: prompt, mode: mode.id, catalogVersion: catalogVersion() });
 
@@ -631,8 +773,10 @@ export async function* runAgent({
   let answerMessagesText = '';
   if (cacheable) {
     const cached = answerCache.get(key);
-    if (cached && typeof cached === 'string') {
-      answer = cached;
+    // Форма записи — объект (как у нативного пути): строка скрывала бы код
+    // и спеку трека, а по ним чек-лист и панель понимают, что за ответ.
+    if (cached && typeof cached === 'object' && typeof cached.answer === 'string') {
+      answer = cached.answer;
       answerSource = 'cache';
     }
   }
@@ -643,7 +787,7 @@ export async function* runAgent({
       // Сообщения сохраняем: по ним же считаем оценку токенов, когда
       // провайдер не отдал счётчики. Оценка по голому запросу занижала бы
       // расход в разы: в промпте есть план и все наблюдения.
-      const messages = answerMessages({ mode: mode.id, prompt, plan, observations, history });
+      const messages = answerMessages({ mode: mode.id, prompt, plan, observations, history, cachedStyle });
       answerMessagesText = JSON.stringify(messages);
       const stream = streamChat({
         messages,
@@ -664,12 +808,24 @@ export async function* runAgent({
         yield { type: 'error', message: 'Запрос отменён' };
         return;
       }
-      // Модель недоступна — отвечаем по наблюдениям, а не падаем.
-      answer = deterministicAnswer({ plan, observations, degraded: degradedTools });
+      // Модель недоступна — отвечаем по наблюдениям, а не падаем. Ответ
+      // собирается по контракту §7, чтобы и без модели формат был один.
       answerSource = 'observations';
+      answer = renderDeterministicAnswer({
+        goal: plan?.goal ?? String(prompt).slice(0, 200),
+        observations,
+        notices: [],
+      });
     }
     if (answerSource === 'model' && cacheable && answer.trim()) {
-      answerCache.set(key, answer);
+      // Форма записи — та же, что у нативного пути: кэш читает только
+      // нативный путь, и строка вместо объекта была бы мёртвой записью.
+      answerCache.set(key, {
+        answer,
+        code: bag.code ?? null,
+        spec: bag.spec ?? null,
+        toolsUsed: observations.map((obs) => obs.tool),
+      });
     }
     const after = usageSummary();
     const measuredTokens = after.totalTokens - before.totalTokens;
@@ -694,15 +850,37 @@ export async function* runAgent({
     yield { type: 'usage', tokens: 0, costUsd: 0, cached: true, estimated: false, priceKnown: false };
   }
 
+  // Финализация ответа: §5 (протокол отказов) + §7 (контракт) + §8 (чек-лист).
+  // Текст модели уже отдан потоком, поэтому недостающее уходит отдельным
+  // блоком, а в «done» попадает полный ответ.
+  const finalized = finalizeAnswer({
+    answer,
+    mode: mode.id,
+    goal: plan?.goal ?? String(prompt).slice(0, 200),
+    observations,
+    code: bag.code ?? null,
+    spec: bag.spec ?? null,
+    deniedTools,
+    acceptance: acceptanceFromObservations(observations),
+    answerSource: answerSource === 'observations' ? 'observations' : 'model',
+  });
+  if (answerSource === 'observations') {
+    yield { type: 'text', text: finalized.text };
+  } else if (finalized.addition) {
+    yield { type: 'text', text: finalized.addition };
+  }
+
   yield {
     type: 'done',
     mode: mode.id,
-    answer,
+    answer: finalized.text,
     answerSource,
     planSource,
     toolsUsed: observations.map((obs) => obs.tool),
     degraded: degradedTools,
     observations,
+    contract: finalized.contract,
+    checklist: finalized.checklist,
     track: { code: bag.code ?? null, spec: bag.spec ?? null, ir: bag.ir ?? null },
     guard: guard.snapshot(),
   };

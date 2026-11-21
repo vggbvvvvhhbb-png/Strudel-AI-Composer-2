@@ -175,6 +175,29 @@ export function initAgentPanel({ getCode, setCode, onApply } = {}) {
     }
   }
 
+  /**
+   * Попадание в кэш стиля: стиль уже исследован, повторного поиска не будет.
+   * Пользователь должен видеть это — иначе «работает быстро» выглядит как
+   * магия, а на деле это кэш.
+   * @param {object} event
+   */
+  function renderCacheHit(event) {
+    const block = el('div', 'agent-cache');
+    const head = el('div', 'agent-cache-head');
+    head.append(el('span', 'agent-cache-badge', 'из кэша'));
+    head.append(el('span', 'agent-cache-style', event.style ?? 'стиль'));
+    block.append(head);
+    if (event.summary) block.append(el('div', 'agent-cache-summary', event.summary));
+    const sources = Array.isArray(event.sources) ? event.sources : [];
+    if (sources.length) {
+      const list = el('div', 'agent-cache-sources');
+      list.append(el('span', 'agent-cache-sources-label', `источников: ${sources.length}`));
+      block.append(list);
+    }
+    stream.append(block);
+    scrollStream();
+  }
+
   function renderToolStart(event) {
     const card = el('div', 'agent-tool');
     const head = el('div', 'agent-tool-head');
@@ -297,6 +320,7 @@ export function initAgentPanel({ getCode, setCode, onApply } = {}) {
         onEvent: (event) => {
           switch (event.type) {
             case 'plan': renderPlan(event); break;
+            case 'cache_hit': renderCacheHit(event); break;
             case 'tool_start': renderToolStart(event); break;
             case 'tool_end': renderToolEnd(event); break;
             case 'text': renderText(event); break;

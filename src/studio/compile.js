@@ -74,6 +74,11 @@ function selectPatternSafe(roleDesc, recipe, seed) {
 /**
  * Цепочка микса для партии — методы Strudel, которые добавляются к константе
  * секции. Порядок важен: фильтры до панорамы, панорама — последней.
+ *
+ * ПАНОРАМА. Студия хранит `mix.pan` в шкале −1…1 с центром 0 (src/studio/model.js),
+ * а движок ждёт 0…1 с центром 0.5 (измерено: superdough — policy
+ * `engine.feature_probe.pan_*`). Без моста студия писала `.pan(-0.3)` —
+ * невалидное для движка значение (D-165). Мост: engine = (studio + 1) / 2.
  */
 function mixChain(role, mix, { hasSectionCutoff }) {
   const chain = [];
@@ -81,7 +86,8 @@ function mixChain(role, mix, { hasSectionCutoff }) {
   if (mix.lpf < 20000 && !hasSectionCutoff) chain.push(`.lpf(${Math.round(mix.lpf)})`);
   if (mix.sends.room > 0) chain.push(`.room(${Number(mix.sends.room.toFixed(3))})`);
   if (mix.sends.delay > 0) chain.push(`.delay(${Number(mix.sends.delay.toFixed(3))})`);
-  if (mix.pan !== 0) chain.push(`.pan(${Number(mix.pan.toFixed(3))})`);
+  const enginePan = (Number(mix.pan) + 1) / 2;
+  if (Math.abs(enginePan - 0.5) > 1e-6) chain.push(`.pan(${Number(enginePan.toFixed(3))})`);
   return chain;
 }
 

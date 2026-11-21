@@ -1,0 +1,79 @@
+{
+  "generated_at": "2026-11-21T07:54:04.170Z",
+  "what": "стресс-тест сервиса MOSS-Audio: границы формата, времени и VRAM",
+  "api": "http://127.0.0.1:3001",
+  "service_after": {
+    "available": true,
+    "vram_alloc_mb": 3712.7,
+    "vram_peak_mb": 5158.3,
+    "requests": 111,
+    "errors": 1,
+    "pending": 0
+  },
+  "cases": [
+    {
+      "id": "long-track",
+      "title": "трек длиннее 60 с",
+      "input": "C:\\Users\\User\\AppData\\Local\\Temp\\strudel-deepdive\\длинный трек 125 секунд.wav",
+      "status": 200,
+      "code": null,
+      "error": null,
+      "available": true,
+      "wall_s": 11.68,
+      "vram_before_mb": 3703.5,
+      "vram_after_mb": 3703.5,
+      "vram_peak_mb": 5147.7,
+      "verdict": "длинный трек разобран, таймаут не сработал"
+    },
+    {
+      "id": "rate-48k",
+      "title": "48 кГц, каналов: 2",
+      "input": "C:\\Users\\User\\AppData\\Local\\Temp\\strudel-deepdive\\стресс 48kHz.wav",
+      "status": 200,
+      "code": null,
+      "error": null,
+      "available": true,
+      "wall_s": 4.11,
+      "verdict": "формат принят сервисом (передискретизация/сведение каналов)"
+    },
+    {
+      "id": "mono-44k",
+      "title": "44.1 кГц, каналов: 1",
+      "input": "C:\\Users\\User\\AppData\\Local\\Temp\\strudel-deepdive\\стресс моно.wav",
+      "status": 200,
+      "code": null,
+      "error": null,
+      "available": true,
+      "wall_s": 5.75,
+      "verdict": "формат принят сервисом (передискретизация/сведение каналов)"
+    },
+    {
+      "id": "broken-file",
+      "title": "файл не является аудио",
+      "input": "C:\\Users\\User\\AppData\\Local\\Temp\\strudel-deepdive\\битый файл.wav",
+      "status": 400,
+      "code": "moss-audio-format-error",
+      "error": "аудио не читается: Error opening 'C:\\\\Users\\\\User\\\\AppData\\\\Local\\\\Temp\\\\strudel-deepdive\\\\битый файл.wav': Format not recognised.",
+      "available": false,
+      "wall_s": 0.01,
+      "verdict": "понятный код ошибки формата, а не трейс Python"
+    },
+    {
+      "id": "concurrent",
+      "title": "два запроса одновременно",
+      "status_first": 200,
+      "status_second": 200,
+      "code_first": null,
+      "code_second": null,
+      "wall_first_s": 11.47,
+      "wall_second_s": 22.91,
+      "available_first": true,
+      "available_second": true,
+      "vram_before_mb": 3703.5,
+      "vram_after_mb": 3712.7,
+      "vram_peak_mb": 5158.3,
+      "service_errors": 1,
+      "verdict": "оба выполнены: запросы выстроились в очередь, сервис не упал"
+    }
+  ]
+}

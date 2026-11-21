@@ -221,7 +221,9 @@ export function runAudioQa(report, { acceptance = ACCEPTANCE, bandProfile = null
       hint: `Crest ${round(report.crestDb)} дБ — динамика почти выбрана.`,
       params: { crestDb: report.crestDb },
       suggestedCommands: [
-        { type: 'setMaster', payload: { patch: { comp: { ratio: 2, thresholdDb: -22 } } } },
+        // Порог из измеренного диапазона пресетов (D-174): −22 давал потерю
+        // громкости 6–8 дБ на опорных треках.
+        { type: 'setMaster', payload: { patch: { comp: { ratio: 2, thresholdDb: -11 } } } },
       ],
     });
   }

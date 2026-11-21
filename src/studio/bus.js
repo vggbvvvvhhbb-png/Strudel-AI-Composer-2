@@ -91,7 +91,8 @@ export const PAYLOAD_SCHEMAS = {
       ceilingDbtp: z.number().min(-3).max(0).optional(),
       eq: z.object({ lowDb: z.number().min(-12).max(12).optional(), highDb: z.number().min(-12).max(12).optional() }).optional(),
       comp: z.object({
-        thresholdDb: z.number().min(-24).max(-18).optional(),
+        // Диапазон порога — как в модели студии: −24…−6 (D-174).
+        thresholdDb: z.number().min(-24).max(-6).optional(),
         ratio: z.number().min(2).max(4).optional(),
         attackMs: z.number().min(10).max(50).optional(),
         releaseMs: z.number().min(100).max(300).optional(),

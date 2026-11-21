@@ -40,8 +40,16 @@ import { specFromPlan } from '../../src/music/expand.js';
 import { applyPartEdit, PART_OPS } from '../../src/music/part-edit.js';
 import { TrackSpecSchema } from '../../src/schemas/track-spec.schema.js';
 import { schemaShape, zodToJsonSchema } from './json-schema.js';
+import { acceptTrack, summarizeAcceptance } from './audio/acceptance.js';
 import { createDaemonClient } from '../../local/client.mjs';
 import { referenceTimbres } from '../music/compose/reference-plan.js';
+import {
+  parseConstants,
+  cachedConstants,
+  writeConstantsCache,
+  styleKey,
+  cacheFilePath,
+} from './research/constants.js';
 
 const LimitSchema = z.number().int().min(1).max(50).default(10);
 
@@ -450,6 +458,51 @@ export const TOOLS = [
     },
   },
   {
+    id: 'style_constants',
+    title: 'Константы стиля',
+    description:
+      'Сжимает факты ресёрча в строгий JSON музыкальных констант стиля и кладёт их в кэш: '
+      + 'genre, bpm_range, typical_key, drum_pattern, timbre_keywords, mixing_rules, '
+      + 'strudel_hints, sources, confidence. Поля строго по схеме: лишнее поле — ошибка. '
+      + 'sources — только реально посещённые URL. Без constants читает кэш: повторный '
+      + 'запрос стиля идёт оттуда.',
+    schema: z.object({
+      style: z.string().min(1).max(120),
+      constants: z.any().optional(),
+    }),
+    async run(args, ctx = {}) {
+      const style = String(args.style ?? '').trim();
+      // Путь к кэшу — из окружения вызова: тесты работают на своём файле и не
+      // трогают рабочие знания машины (D-168).
+      const path = cacheFilePath(ctx.env);
+      if (args.constants === undefined || args.constants === null) {
+        const cached = cachedConstants(style, path);
+        if (!cached) {
+          return {
+            ok: false,
+            degraded: true,
+            reason: `констант по стилю «${style}» в кэше нет — нужен ресёрч`,
+          };
+        }
+        return { ok: true, degraded: false, style, cached: true, constants: cached };
+      }
+      const parsed = parseConstants(args.constants);
+      if (!parsed.ok) {
+        return {
+          ok: false,
+          degraded: false,
+          reason: `константы не прошли схему: ${parsed.errors.join('; ')}`,
+          errors: parsed.errors,
+        };
+      }
+      const written = writeConstantsCache(style, parsed.constants, path);
+      if (!written.ok) {
+        return { ok: true, degraded: true, style, cached: false, constants: parsed.constants, reason: written.reason };
+      }
+      return { ok: true, degraded: false, style, cached: false, constants: parsed.constants, key: styleKey(style) };
+    },
+  },
+  {
     id: 'freesound_search',
     title: 'Поиск сэмплов в Freesound',
     description:
@@ -597,6 +650,60 @@ export const TOOLS = [
     },
   },
   {
+    id: 'audio_acceptance',
+    title: 'Приёмка звука',
+    description:
+      'Измеряет собранный трек и проверяет его по коридорам приёмки: рендер на сервере (тот же '
+      + 'движок Strudel) → мастер-цепь студии → метрики (громкость, true peak, клиппинг, '
+      + 'повторяемость) → проверки Audio QA. Возвращает error-коды (блокируют выдачу) и '
+      + 'предупреждения с командами исправления. Меряет первые N тактов: это фрагмент трека, '
+      + 'а не весь трек, и послойные метрики не измеряются.',
+    schema: z.object({
+      bars: z.number().int().min(1).max(32).default(16),
+      runs: z.number().int().min(1).max(2).default(2),
+    }),
+    slow: true,
+    async run(args, ctx) {
+      // Код трека: сперва собранная в этой сессии спека (она свежее кода из
+      // студии), иначе код текущего трека сессии.
+      const spec = ctx?.currentSpec ?? null;
+      const code = spec ? compileTrackSpec(spec) : (ctx?.currentCode ?? null);
+      if (!code) {
+        return {
+          ok: false,
+          degraded: false,
+          reason: 'нечего мерить: нет ни собранной спеки, ни кода трека в сессии — сначала compose_spec или compile',
+        };
+      }
+      const bpm = Number.isFinite(spec?.meta?.bpm) ? spec.meta.bpm : null;
+      try {
+        const acceptance = await acceptTrack({
+          code,
+          bars: args.bars,
+          bpm,
+          runs: args.runs,
+        });
+        return {
+          ok: true,
+          degraded: false,
+          passed: acceptance.passed,
+          acceptance,
+          // Коды ошибок: по ним протокол отказов (§5) требует не выдавать
+          // трек и говорить пользователю, что приёмка не пройдена.
+          qaErrorCodes: acceptance.errorCodes,
+          qaWarningCodes: acceptance.warningCodes,
+          summary: summarizeAcceptance(acceptance),
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          degraded: true,
+          reason: `приёмку измерить не удалось: ${err?.message || err}`,
+        };
+      }
+    },
+  },
+  {
     id: 'render_local',
     title: 'Локальный рендер в WAV',
     description: 'Рендерит код трека в WAV на машине пользователя (тот же движок, тот же fingerprint).',
@@ -626,6 +733,9 @@ export const TOOLS = [
       file: z.string().max(500).optional(),
     }),
     slow: true,
+    // Заглушка: инструмент всегда возвращает ok:false (см. run ниже).
+    // Флаг planned нужен, чтобы реестр честно различал «есть» и «не сработает».
+    planned: true,
     async run() {
       return {
         ok: false,

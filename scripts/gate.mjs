@@ -15,6 +15,7 @@
 //   check:skills     карточки навыков не разрослись
 //   check:baseline   базовый корпус не поехал
 //   check:prompts    пул промтов свежий
+//   check:policy     политика качества согласована с кодом и промтом
 //   check:taste      механика обучения цела
 //   check:licenses   реестр лицензий полон (механика)
 //   licenses:pool    раздел лицензий пула «Охотника» актуален (D-115)
@@ -47,6 +48,7 @@ const STEPS = [
   { name: 'check:skills', cmd: 'check:skills', why: 'карточки навыков не разрослись' },
   { name: 'check:baseline', cmd: 'check:baseline', why: 'базовый корпус не поехал' },
   { name: 'check:prompts', cmd: 'check:prompts', why: 'пул промтов свежий' },
+  { name: 'check:policy', cmd: 'check:policy', why: 'политика качества согласована с кодом' },
   { name: 'check:taste', cmd: 'check:taste', why: 'механика обучения цела' },
   { name: 'check:licenses', cmd: 'check:licenses', why: 'реестр лицензий полон' },
   { name: 'licenses:pool', cmd: 'licenses:pool -- --check', why: 'раздел лицензий пула актуален' },

@@ -76,11 +76,14 @@ const MasterSchema = z.object({
     highDb: z.number().min(-12).max(12).default(0),
   }).default({ lowDb: 0, highDb: 0 }),
   comp: z.object({
-    thresholdDb: z.number().min(-24).max(-18).default(-20),
+    // Диапазон порога расширен до −24…−6 по замеру (D-174): измеренные пороги
+    // мастер-пресетов лежат в −11…−9 дБ, и в старый диапазон −24…−18 они
+    // не влезали — UI показывал бы значение, которого в графе нет.
+    thresholdDb: z.number().min(-24).max(-6).default(-11),
     ratio: z.number().min(2).max(4).default(3),
     attackMs: z.number().min(10).max(50).default(20),
     releaseMs: z.number().min(100).max(300).default(200),
-  }).default({ thresholdDb: -20, ratio: 3, attackMs: 20, releaseMs: 200 }),
+  }).default({ thresholdDb: -11, ratio: 3, attackMs: 20, releaseMs: 200 }),
   limiter: z.object({
     lookaheadMs: z.number().min(4).max(16).default(5),
     ceilingDbtp: z.number().min(-3).max(0).default(-1),

@@ -282,6 +282,9 @@ export class MasterChain {
       ...meters,
       truePeakDb: this.truePeak > 0 ? 20 * Math.log10(this.truePeak) : -Infinity,
       compGrDb: this.comp.grDb,
+      // Максимальное ослабление компрессором за всю обработку: «сколько он
+      // срезал на пиках» — это измеримое утверждение, а не лозунг.
+      compMaxGrDb: this.comp.maxGrDb,
       limiterGrDb: this.limiter.grDb,
       latencySamples: this.latencySamples,
     };

@@ -148,7 +148,12 @@ export const GROOVE_TEMPLATES = {
  * @returns {number} сдвиг в тактах
  */
 export function swingOffset(step, swing, unit) {
-  if (swing <= 0.5) return 0;
+  // Прямая сетка — сдвига нет. Значения МЕНЬШЕ 0.5 дают отрицательный сдвиг
+  // (вторая доля РАНЬШЕ): измеренная шкала (server/deepdive/audio/measure.js:318)
+  // даёт и такие значения, и «растянутый» грув — тоже измеренный факт, а не
+  // выдумка. В IR диапазон ограничен схемой 0.5…0.68, поэтому там эта ветка
+  // не используется; она нужна пути TrackSpec (server/music/spec/swing.js).
+  if (!Number.isFinite(swing) || swing === 0.5) return 0;
   const size = Math.max(1, unit);
   // Вторая нота пары: шаг ≡ size (mod 2·size).
   if (((step % (2 * size)) + 2 * size) % (2 * size) !== size) return 0;

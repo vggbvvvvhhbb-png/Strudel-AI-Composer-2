@@ -49,6 +49,8 @@ export { sanitize } from './sanitize.js';
  * @param {object} [input.options] опции цикла (см. normalizeOptions)
  * @param {Function} [input.options.respond] функция ответа модели ({messages, payload, iteration}) => string|object
  * @param {Function} [input.options.render] функция рендера ({code, spec, iteration}) => {drums,bass,other,mix}
+ * @param {Function} [input.options.assess] оценка звука аудио-моделью ({channels, sampleRate}|{path}, {role}) => {available, text, estimates}
+ * @param {object} [input.options.baselineAudio] аудио базового кандидата ({channels, sampleRate}|{path}) — для оценки до первой итерации
  * @param {object} [input.options.reference] оригинал для сравнения
  * @returns {Promise<{iterations:Array, best:object, log:string[], stopReason:string}>}
  */
@@ -65,6 +67,9 @@ export async function refineTwin(input = {}) {
   }
   if (options.compare !== null && typeof options.compare !== 'function') {
     throw new Error('options.compare должен быть функцией');
+  }
+  if (options.assess !== null && typeof options.assess !== 'function') {
+    throw new Error('options.assess должен быть функцией');
   }
   const respond = typeof options.respond === 'function' ? options.respond : defaultRespond;
   const render = typeof options.render === 'function'
@@ -96,6 +101,7 @@ export async function refineTwin(input = {}) {
     respond,
     render,
     compare,
+    reference,
   });
 
   return { ...result, method: REFINE_METHOD };

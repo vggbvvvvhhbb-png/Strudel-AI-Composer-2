@@ -21,6 +21,9 @@
 
 import { runTool, toolApiSchemas } from './tools.js';
 import { nativeMessages } from './prompts.js';
+import { factsFromResult, sourcesFromResult } from './answer/protocol.js';
+import { matchCachedStyle, cachedStyleSummary } from './research/cache-probe.js';
+import { cacheFilePath } from './research/constants.js';
 
 /**
  * Результат инструмента в виде строки для переписки с моделью.
@@ -39,6 +42,12 @@ function toolResultText(result) {
     reason: result.reason ?? null,
   };
   if (result.style) payload.style = result.style;
+  // Константы стиля — это и есть результат инструмента. Без них модель
+  // получала «ok: true» и ничего: инструмент отработал, а пользы ноль.
+  // `cached` отвечает, откуда взялись константы — из кэша или только что
+  // записаны (D-169).
+  if (result.cached !== undefined) payload.cached = Boolean(result.cached);
+  if (result.constants) payload.constants = result.constants;
   if (result.parts) payload.parts = result.parts;
   if (result.sections) payload.sections = result.sections;
   if (result.usedFallback !== undefined) payload.usedFallback = result.usedFallback;
@@ -60,6 +69,12 @@ function toolResultText(result) {
   if (result.text) payload.text = String(result.text).slice(0, 2000);
   if (result.hits) payload.hits = result.hits.slice(0, 5);
   if (result.reference) payload.reference = result.reference;
+  // Приёмка: модель должна написать секцию «Приёмка» по этим числам, а не
+  // по памяти. Значения — те, что измерены (громкость, пик, клиппинг,
+  // повторяемость) и коды проверок.
+  if (result.acceptance) payload.acceptance = result.acceptance;
+  if (Array.isArray(result.qaErrorCodes)) payload.qaErrorCodes = result.qaErrorCodes;
+  if (Array.isArray(result.qaWarningCodes)) payload.qaWarningCodes = result.qaWarningCodes;
   return JSON.stringify(payload);
 }
 
@@ -79,6 +94,7 @@ function toolResultText(result) {
  *   completeChatTools: Function,
  *   completeChat?: Function|null,
  *   onUsage?: Function|null,
+ *   emitCacheHit?: boolean,
  * }} options
  * @returns {AsyncGenerator<object>} события агента
  */
@@ -95,12 +111,39 @@ export async function* runNativeAgent({
   completeChatTools,
   completeChat = null,
   onUsage = null,
+  // Кто показывает попадание в кэш стиля. По умолчанию — сам нативный цикл
+  // (его можно вызвать напрямую). Общий цикл агента (loop.js) показывает
+  // событие сам — один раз на весь запуск, чтобы откат на текстовый план не
+  // давал панели двух одинаковых карточек (D-172).
+  emitCacheHit = true,
 } = {}) {
   const tools = toolApiSchemas(mode.tools);
   const bag = { spec: null, code: currentCode, ir: currentIr };
   const observations = [];
   const degradedTools = [];
-  const messages = nativeMessages({ mode: mode.id, prompt, history, context: { code: currentCode } });
+  // Инструменты, которые модель запросила, но которые не прошли гард: о них
+  // пользователь должен услышать (§5), а не узнать об их отсутствии по
+  // тишине.
+  const deniedTools = [];
+  // Сверка с кэшем ДО первого обращения к модели: стиль, который уже
+  // исследован, не должен оплачиваться вторым поиском (§2, D-170).
+  const cachedStyle = matchCachedStyle(prompt, { path: cacheFilePath(env) });
+  const messages = nativeMessages({
+    mode: mode.id,
+    prompt,
+    history,
+    context: { code: currentCode, cachedStyle },
+  });
+
+  if (cachedStyle && emitCacheHit) {
+    yield {
+      type: 'cache_hit',
+      style: cachedStyle.style,
+      updatedAt: cachedStyle.updatedAt ?? null,
+      sources: cachedStyle.constants?.sources ?? [],
+      summary: cachedStyleSummary(cachedStyle),
+    };
+  }
 
   let index = 0;
   let planSent = false;
@@ -193,6 +236,7 @@ export async function* runNativeAgent({
       }
       const allowedCall = guard.canCallTool(call.name);
       if (!allowedCall.allowed) {
+        deniedTools.push(call.name);
         yield { type: 'tool_end', id: call.name, ok: false, degraded: false, reason: allowedCall.reason, ms: 0 };
         observations.push({ tool: call.name, ok: false, degraded: false, reason: allowedCall.reason });
         messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify({ ok: false, reason: allowedCall.reason }) });
@@ -251,6 +295,11 @@ export async function* runNativeAgent({
         summary: summarizeNative(call.name, result ?? {}),
         chars: typeof result?.text === 'string' ? result.text.length : null,
         code: call.name === 'compose_spec' || call.name === 'compile' ? result?.code ?? null : null,
+        // Структурные факты результата: на них опирается протокол отказов
+        // (§5) — «модель не ответила», «интернет недоступен». Текст резюме
+        // для этого не годится: он меняется, а факт — нет.
+        facts: factsFromResult(call.name, result ?? {}),
+        sources: sourcesFromResult(call.name, result ?? {}),
       };
       observations.push(observation);
       if (degraded || !ok) degradedTools.push({ tool: call.name, reason: result?.reason ?? 'без причины' });
@@ -279,7 +328,9 @@ export async function* runNativeAgent({
     answerSource: answer ? 'model' : 'observations',
     observations,
     degradedTools,
+    deniedTools,
     bag,
+    cachedStyle,
     toolsUsed: observations.map((obs) => obs.tool),
   };
 }
@@ -322,6 +373,28 @@ function summarizeNative(tool, result) {
   if (tool === 'edit_ir') {
     const delta = result.delta ?? {};
     return `трансформ ${result.transform}: оценка ${delta.scoreBefore} → ${delta.scoreAfter}`;
+  }
+  if (tool === 'style_constants') {
+    if (!result.ok) return result.reason ?? 'констант нет';
+    const c = result.constants ?? {};
+    const bpm = Array.isArray(c.bpm_range) ? `${c.bpm_range[0]}–${c.bpm_range[1]}` : '—';
+    return `константы стиля «${result.style}» ${result.cached ? 'из кэша' : 'записаны'}: `
+      + `${c.genre ?? '—'}, BPM ${bpm}, ключ ${c.typical_key ?? '—'}, `
+      + `уверенность ${c.confidence ?? '—'}, источников ${(c.sources ?? []).length}`;
+  }
+  if (tool === 'audio_acceptance') {
+    if (!result.ok) return result.reason ?? 'приёмку измерить не удалось';
+    const a = result.acceptance ?? {};
+    const m = a.metrics ?? {};
+    const lufs = Number.isFinite(m.lufsI) ? `${m.lufsI} LUFS-I` : 'нет данных';
+    const peak = Number.isFinite(m.truePeakDbtp) ? `${m.truePeakDbtp} dBTP` : 'нет данных';
+    const repeat = a.repeatability
+      ? `Δ ${a.repeatability.lufsDeltaDb} LU (${a.repeatability.passed ? 'пройдена' : 'НЕ пройдена'})`
+      : 'не измерена';
+    return `приёмка ${a.passed ? 'пройдена' : 'НЕ пройдена'}: ${lufs}, true peak ${peak}, `
+      + `клиппинг ${m.clipCount ?? '—'}, повторяемость ${repeat}; `
+      + `ошибки: ${(a.errorCodes ?? []).join(', ') || 'нет'}; `
+      + `предупреждения: ${(a.warningCodes ?? []).join(', ') || 'нет'}`;
   }
   if (tool === 'web_search') {
     if (!result.available) return `интернет недоступен: ${result.reason}`;

@@ -19,6 +19,10 @@ export const MODES = {
     maxTokens: 1200,
     maxWallMs: 60_000,
     tools: [],
+    // Какой слой системного промта «MAXIMUM QUALITY» получает режим:
+    // 'doctrine' — правила и запреты, 'full' — плюс музыкальный конвейер.
+    // Стоимость контекста реальна, поэтому слой выбирает владелец здесь.
+    monumental: 'doctrine',
     instruction:
       'Отвечай кратко и по делу. Инструменты недоступны в этом режиме: опирайся на знания '
       + 'и на то, что есть в контексте трека. Не выдумывай то, чего не знаешь.',
@@ -33,11 +37,14 @@ export const MODES = {
     maxSources: 6,
     maxTokens: 2600,
     maxWallMs: 240_000,
-    tools: ['web_search', 'web_fetch', 'library_search'],
+    monumental: 'doctrine',
+    tools: ['web_search', 'web_fetch', 'library_search', 'style_constants'],
     instruction:
       'Сначала найди факты (web_search), потом прочитай нужные страницы (web_fetch), потом '
       + 'сверь с нашей библиотекой (library_search). Каждый факт — со ссылкой. Если интернет '
-      + 'недоступен, скажи это прямо и ответь по библиотеке, не выдумывая источники.',
+      + 'недоступен, скажи это прямо и ответь по библиотеке, не выдумывая источники. '
+      + 'Константы стиля сожми в JSON и положи в кэш (style_constants) — повторный запрос '
+      + 'стиля пойдёт оттуда.',
     shortInstruction: 'Факты со ссылками, без выдумок.',
   },
   composer: {
@@ -59,11 +66,14 @@ export const MODES = {
     // стиль. Гейт A требует ровно этого пути — «найди в интернете, что такое
     // phonk drift, и сделай бит в этом стиле»: поиск, чтение, план, сборка.
     // Без веб-инструментов такой запрос обрезался бы на середине.
-    tools: ['web_search', 'web_fetch', 'library_search', 'analyze_reference', 'compose_spec', 'compile', 'usage_report'],
+    monumental: 'full',
+    tools: ['web_search', 'web_fetch', 'library_search', 'style_constants', 'analyze_reference', 'compose_spec', 'compile', 'audio_acceptance', 'usage_report'],
     instruction:
       'Собери трек по описанию. Если стиль мало знаком — сначала найди его (web_search) '
       + 'и прочитай страницу (web_fetch), затем подбери звуки и форму (library_search), '
       + 'затем построй спеку (compose_spec) и скомпилируй её в код (compile). '
+      + 'Константы незнакомого стиля сожми в JSON и положи в кэш (style_constants) — '
+      + 'повторный запрос пойдёт оттуда. '
       + 'Если интернет недоступен, скажи это прямо и собери трек по описанию и библиотеке. '
       + 'Если пользователь явно дал ID локальной аудиозадачи как референс, сначала вызови analyze_reference с этим taskId. '
       + 'Не выдумывай ID, пути или замеры; референс — ориентир, не клон. '
@@ -79,7 +89,8 @@ export const MODES = {
     maxSources: 6,
     maxTokens: 3200,
     maxWallMs: 300_000,
-    tools: ['freesound_search', 'sample_passport', 'pool_search', 'library_search', 'compose_spec', 'compile', 'usage_report'],
+    monumental: 'full',
+    tools: ['freesound_search', 'sample_passport', 'pool_search', 'library_search', 'compose_spec', 'compile', 'audio_acceptance', 'usage_report'],
     instruction:
       'Сначала найди звук (freesound_search): запрос — по описанию звука, лицензия — cc0 или by. '
       + 'Потом сними его паспорт (sample_passport) — измеренные признаки нужны, чтобы строить бит '
@@ -97,7 +108,8 @@ export const MODES = {
     maxSources: 0,
     maxTokens: 2400,
     maxWallMs: 240_000,
-    tools: ['library_search', 'edit_ir', 'usage_report'],
+    monumental: 'full',
+    tools: ['library_search', 'edit_ir', 'audio_acceptance', 'usage_report'],
     instruction:
       'Правь существующий трек через типографированные операции (edit_ir): они меняют одну '
       + 'партию, не перегенерируя остальные. Перед правкой посмотри роли и возможности '

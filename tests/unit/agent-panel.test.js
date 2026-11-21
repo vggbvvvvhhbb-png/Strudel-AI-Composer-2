@@ -240,6 +240,26 @@ describe('память разговора', () => {
   });
 });
 
+describe('кэш стиля в панели', () => {
+  it('попадание в кэш видно пользователю, а не спрятано в молчание', async () => {
+    api.agentStream.mockImplementation(async ({ onEvent }) => {
+      onEvent({
+        type: 'cache_hit',
+        style: 'phonk drift',
+        updatedAt: '2026-11-20T00:00:00.000Z',
+        sources: ['https://example.test/phonk'],
+        summary: 'стиль «phonk drift» уже исследован: phonk drift, BPM 120–135, ключ F minor (уверенность: partial, источников: 1)',
+      });
+      onEvent({ type: 'text', text: 'Взял константы из кэша.' });
+    });
+    await elements.get('agent-send').click();
+    const view = text(elements.get('agent-stream'));
+    expect(view).toMatch(/из кэша/);
+    expect(view).toMatch(/phonk drift/);
+    expect(view).toMatch(/уже исследован/);
+  });
+});
+
 describe('кликабельный план', () => {
   it('клик по шагу подсвечивает карточку этого инструмента', async () => {
     await elements.get('agent-send').click();

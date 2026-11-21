@@ -1,0 +1,239 @@
+{
+  "label": "bf16",
+  "started_at": "2026-11-20T23:24:50.129Z",
+  "service": {
+    "url": "http://127.0.0.1:8011",
+    "status": "ready",
+    "model": "OpenMOSS-Team/MOSS-Audio-4B-Instruct (local, bf16)",
+    "device": "NVIDIA GeForce RTX 2060 SUPER",
+    "vram_alloc_mb": 5251.3,
+    "vram_free_mb": 250.1,
+    "vram_total_mb": 8191.7,
+    "model_load_s": 10.7,
+    "uptime_s": 463.9,
+    "requests": 2,
+    "errors": 1,
+    "last_error": "ConnectionAbortedError: [WinError 10053] Программа на вашем хост-компьютере разорвала установленное подключение"
+  },
+  "prompt": "Describe this music track for a sound engineer. Answer in this order: tempo in BPM, key and mode, time signature, main instruments and their timbre, track structure and sections, overall mood and energy, and any production problems you hear (muddy low end, harsh highs, clipping, weak low end, unbalanced mix).",
+  "repeats": 1,
+  "truth_file": "docs/evidence/moss/truth.json",
+  "files": [
+    {
+      "file": ".scratch/moss-bench/bench-92bpm.wav",
+      "truth": {
+        "bpm": 92,
+        "key": "C minor",
+        "key_aliases": [
+          "C minor",
+          "Cmin"
+        ],
+        "duration_s": 41.74,
+        "bars": 16,
+        "source": "scripts/build-moss-bench.mjs (спека → компилятор → рендер)",
+        "derivation": "бас c2, пад c3/eb3/g3/bb3 = C minor; бочка на каждой доле",
+        "code_sha256": "1fc880a3613661ff850546266b893018293238295aee023220d7aaa8a1dc48f0"
+      },
+      "runs": [
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track unfolds at a steady 120 BPM, establishing a medium-paced, driving pulse that aligns with a 4/4 time signature, providing a consistent and propulsive rhythmic foundation throughout its 41.7-second duration.\n\n**Key & Harmony:**  \nCentered in C minor, the piece maintains a dark, introspective tonal character. The harmonic movement is minimal, with a single chord event at 10.2 seconds—Cm7—introducing a brief moment of harmonic color before the track settles into a static, drone-like state. No clear modulation occurs, and the harmonic content remains sparse and atmospheric.\n\n**Instrumentation & Production:**  \nBuilt entirely from synthesizers, the arrangement features a deep, sustained bass synth that anchors the low end, paired with a high-pitched, bell-like lead synth that carries the primary melodic motif. The production is clean and spatially expansive, with a wide stereo image",
+          "estimates": {
+            "tempo_bpm": 120,
+            "key": "Cminor",
+            "meter": "4/4"
+          },
+          "audio_seconds": 41.74,
+          "new_tokens": 200,
+          "elapsed_s": 165.99,
+          "tokens_per_s": 1.2,
+          "wall_s": 166.19
+        }
+      ],
+      "consistency": {
+        "repeats": 1,
+        "tempo_values": [
+          120
+        ],
+        "key_values": [
+          "Cminor"
+        ],
+        "tempo_named": 1,
+        "tempo_agreement": 1,
+        "key_agreement": 1
+      },
+      "tempo_errors": [
+        {
+          "model_bpm": 120,
+          "true_bpm": 92,
+          "delta_bpm": 28,
+          "delta_pct": 30.43
+        }
+      ],
+      "mean_abs_tempo_error_bpm": 28,
+      "mean_abs_tempo_error_pct": 30.43,
+      "mean_tokens_per_s": 1.2
+    },
+    {
+      "file": ".scratch/moss-bench/bench-120bpm.wav",
+      "truth": {
+        "bpm": 120,
+        "key": "C minor",
+        "key_aliases": [
+          "C minor",
+          "Cmin"
+        ],
+        "duration_s": 32,
+        "bars": 16,
+        "source": "scripts/build-moss-bench.mjs (спека → компилятор → рендер)",
+        "derivation": "бас c2, пад c3/eb3/g3/bb3 = C minor; бочка на каждой доле",
+        "code_sha256": "5cc717e2145916ac261514f6a6f1080b82c5eba6b0f4af7ca994bb64158a3f70"
+      },
+      "runs": [
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk 120 BPM with a steady 4/4 pulse, creating a driving, danceable rhythm that aligns with the energetic feel of chiptune and electronic dance music.\n\n**Key & Harmony:**  \nCentered in C minor, the piece maintains a consistent tonal focus throughout, with no clear modulation. The harmonic content is minimal, emphasizing rhythmic and textural elements over traditional chord progressions.\n\n**Instrumentation & Production:**  \nBuilt entirely from synthesized sounds, the arrangement features a bright, square-wave lead synth that carries the main melodic motif, supported by a punchy, arpeggiated bassline and crisp electronic percussion. The production is clean and digital, with a narrow stereo image and no ambient effects, evoking the sonic character of 8-bit video game soundtracks.\n\n**Song Structure & Dynamics:**  \nThe piece unfolds in two distinct sections. From 0.000 to ",
+          "estimates": {
+            "tempo_bpm": 120,
+            "key": "Cminor",
+            "meter": "4/4"
+          },
+          "audio_seconds": 32,
+          "new_tokens": 200,
+          "elapsed_s": 174.54,
+          "tokens_per_s": 1.15,
+          "wall_s": 174.7
+        }
+      ],
+      "consistency": {
+        "repeats": 1,
+        "tempo_values": [
+          120
+        ],
+        "key_values": [
+          "Cminor"
+        ],
+        "tempo_named": 1,
+        "tempo_agreement": 1,
+        "key_agreement": 1
+      },
+      "tempo_errors": [
+        {
+          "model_bpm": 120,
+          "true_bpm": 120,
+          "delta_bpm": 0,
+          "delta_pct": 0
+        }
+      ],
+      "mean_abs_tempo_error_bpm": 0,
+      "mean_abs_tempo_error_pct": 0,
+      "mean_tokens_per_s": 1.15
+    },
+    {
+      "file": ".scratch/moss-bench/bench-140bpm.wav",
+      "truth": {
+        "bpm": 140,
+        "key": "C minor",
+        "key_aliases": [
+          "C minor",
+          "Cmin"
+        ],
+        "duration_s": 27.43,
+        "bars": 16,
+        "source": "scripts/build-moss-bench.mjs (спека → компилятор → рендер)",
+        "derivation": "бас c2, пад c3/eb3/g3/bb3 = C minor; бочка на каждой доле",
+        "code_sha256": "cf759e38608b7f1ee7be0e485803acb5dc4690a83cfa7749e31b255ef45841a3"
+      },
+      "runs": [
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk 120 BPM with a steady 4/4 pulse, creating a driving, danceable rhythm that aligns with the energetic feel of chiptune and electronic dance music.\n\n**Key & Harmony:**  \nCentered in C minor, the piece maintains a consistent tonal focus throughout, with no clear modulation. The harmonic content is minimal, emphasizing rhythmic and textural elements over chordal progression.\n\n**Instrumentation & Production:**  \nBuilt entirely from synthesized sounds, the arrangement features a bright, square-wave lead synth that carries the melody, a punchy synth bass providing low-end drive, and crisp electronic percussion including a tight kick, snare, and hi-hats. The production is clean and digital, with a narrow stereo image and no ambient effects, evoking the aesthetic of 8-bit video game soundtracks.\n\n**Song Structure & Dynamics:**  \nThe piece unfolds in two distinct sections. From 0.",
+          "estimates": {
+            "tempo_bpm": 120,
+            "key": "Cminor",
+            "meter": "4/4"
+          },
+          "audio_seconds": 27.43,
+          "new_tokens": 200,
+          "elapsed_s": 157.68,
+          "tokens_per_s": 1.27,
+          "wall_s": 157.77
+        }
+      ],
+      "consistency": {
+        "repeats": 1,
+        "tempo_values": [
+          120
+        ],
+        "key_values": [
+          "Cminor"
+        ],
+        "tempo_named": 1,
+        "tempo_agreement": 1,
+        "key_agreement": 1
+      },
+      "tempo_errors": [
+        {
+          "model_bpm": 120,
+          "true_bpm": 140,
+          "delta_bpm": -20,
+          "delta_pct": -14.29
+        }
+      ],
+      "mean_abs_tempo_error_bpm": 20,
+      "mean_abs_tempo_error_pct": 14.29,
+      "mean_tokens_per_s": 1.27
+    },
+    {
+      "file": "public/demo/preview.wav",
+      "truth": {
+        "bpm": 120,
+        "key": "C minor",
+        "key_aliases": [
+          "C minor",
+          "Cmin"
+        ],
+        "duration_s": 4,
+        "bars": 2,
+        "source": "public/demo/preview.wav (npm run build:demo)",
+        "derivation": "исходник demo/preview.js: setCpm(120), ноты c4, eb4, g4, bb4 = C minor",
+        "note": "короткий клип без ударных: на нём модель отвечает нестабильно — это часть замера"
+      },
+      "runs": [
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk pace of approximately 169 BPM, lending it a fast, driving energy. The rhythmic foundation is built on a steady 4/4 pulse, with a consistent kick and snare pattern that propels the music forward.\n\n**Key & Harmony:**  \nCentered in C major, the piece maintains a bright and stable tonal character throughout. The harmonic progression is minimal, cycling through a single C major chord from the beginning to the end, creating a static yet resonant backdrop.\n\n**Instrumentation & Production:**  \nThe arrangement is dominated by a synthesizer, which carries the melodic and harmonic content with a clean, electronic timbre. The production is sparse and focused, emphasizing the clarity of the synth tone without additional layers or effects. The mix is direct and unembellished, with no evident reverb, delay, or modulation, resulting in a dry and immediate sonic presence.\n\n**Song Structure & Dynamics",
+          "estimates": {
+            "tempo_bpm": 169,
+            "key": "Cmajor",
+            "meter": "4/4"
+          },
+          "audio_seconds": 4,
+          "new_tokens": 200,
+          "elapsed_s": 176.14,
+          "tokens_per_s": 1.14,
+          "wall_s": 176.17
+        }
+      ],
+      "consistency": {
+        "repeats": 1,
+        "tempo_values": [
+          169
+        ],
+        "key_values": [
+          "Cmajor"
+        ],
+        "tempo_named": 1,
+        "tempo_agreement": 1,
+        "key_agreement": 1
+      },
+      "tempo_errors": [
+        {
+          "model_bpm": 169,
+          "true_bpm": 120,
+          "delta_bpm": 49,
+          "delta_pct": 40.83
+        }
+      ],
+      "mean_abs_tempo_error_bpm": 49,
+      "mean_abs_tempo_error_pct": 40.83,
+      "mean_tokens_per_s": 1.14
+    }
+  ]
+}

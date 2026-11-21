@@ -1,0 +1,313 @@
+{
+  "generated_by": "scripts/moss-ground-truth.mjs",
+  "source": {
+    "corpus_id": "b0-01",
+    "genre": "trip-hop",
+    "bpm": 92,
+    "bars": 12,
+    "duration_s": 31.3,
+    "sample_rate": 48000,
+    "channels": 2,
+    "render_fingerprint": {
+      "browser": "chromium",
+      "browser_version": "158.0.8127.36",
+      "os": "win32",
+      "engine_version": "strudel-web@1.3.0/superdough@1.3.0",
+      "sample_rate": 48000,
+      "code_sha256": "5761e06c19a47b098227ee7f9e771d1b06de8809cf9e3530a34682a7ba29e6e3",
+      "seed": 1592598566,
+      "render_policy": "seeded-ir-v2"
+    }
+  },
+  "prompt": "You are a sound engineer listening to a music mix. Judge ONLY the quality of the mix and the genre characteristics. You are FORBIDDEN to state the tempo in BPM and the key or tonality. If you are unsure about something, write \"unknown\". Focus on mix problems: \"muddy low-mid\", \"boomy bass\", \"harsh highs\", \"lack of stereo width\", \"thin low end\", \"clipping\", \"narrow dynamics\". Answer with ONLY a JSON object and nothing else: {\"mix_issues\": [\"...\"], \"instruments\": [\"...\"], \"mood\": \"...\", \"strengths\": [\"...\"]}.",
+  "service": {
+    "url": "http://127.0.0.1:8011",
+    "dry": false
+  },
+  "control": {
+    "mix_issues": [
+      "muddy low-mid",
+      "thin low end",
+      "lack of stereo width"
+    ],
+    "elapsed_s": 5.9,
+    "available": true,
+    "false_positives": [
+      [
+        "muddy-lowmid",
+        [
+          "muddy low-mid"
+        ]
+      ],
+      [
+        "no-width",
+        [
+          "lack of stereo width"
+        ]
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "boomy-bass",
+      "title": "избыточный низ: полка +6 дБ на 90 Гц",
+      "defect_measured": true,
+      "measurement": {
+        "measured": true,
+        "band_delta_db": {
+          "sub": 5.05,
+          "low": 2.44,
+          "lowMid": 0.26,
+          "mid": 0.04,
+          "highMid": 0.01,
+          "high": 0
+        },
+        "shape_delta_db": {
+          "sub": 3.71,
+          "low": 1.1,
+          "lowMid": -1.08,
+          "mid": -1.3,
+          "highMid": -1.33,
+          "high": -1.34
+        },
+        "detail": {
+          "worst_target_band_delta_db": 5.05,
+          "other_bands_median_delta_db": 0.03,
+          "selectivity_db": 5.02,
+          "target_bands": [
+            "sub",
+            "low"
+          ]
+        },
+        "reason": null
+      },
+      "mix_issues": [
+        "muddy low-mid",
+        "thin low end",
+        "lack of stereo width"
+      ],
+      "elapsed_s": 5.6,
+      "available": true,
+      "code": null,
+      "reason": null,
+      "verdict": {
+        "strict": false,
+        "broad": true,
+        "novel": false,
+        "matched": []
+      },
+      "text": "{\"mix_issues\": [\"muddy low-mid\", \"thin low end\", \"lack of stereo width\"], \"instruments\": [\"synthesizer\", \"drums\"], \"mood\": \"contemplative\", \"strengths\": [\"clean production\", \"consistent dynamics\"]}"
+    },
+    {
+      "id": "muddy-lowmid",
+      "title": "мутный низ-середина: пик +9 дБ на 250 Гц (Q 1.5)",
+      "defect_measured": true,
+      "measurement": {
+        "measured": true,
+        "band_delta_db": {
+          "sub": 0.69,
+          "low": 4.05,
+          "lowMid": 6.37,
+          "mid": 4.43,
+          "highMid": 1.03,
+          "high": 0.24
+        },
+        "shape_delta_db": {
+          "sub": -4.52,
+          "low": -1.16,
+          "lowMid": 1.16,
+          "mid": -0.78,
+          "highMid": -4.17,
+          "high": -4.96
+        },
+        "detail": {
+          "worst_target_band_delta_db": 6.37,
+          "other_bands_median_delta_db": 1.03,
+          "selectivity_db": 5.34,
+          "target_bands": [
+            "lowMid"
+          ]
+        },
+        "reason": null
+      },
+      "mix_issues": [
+        "muddy low-mid",
+        "thin low end",
+        "lack of stereo width"
+      ],
+      "elapsed_s": 5.5,
+      "available": true,
+      "code": null,
+      "reason": null,
+      "verdict": {
+        "strict": true,
+        "broad": true,
+        "novel": false,
+        "matched": [
+          "muddy low-mid"
+        ]
+      },
+      "text": "{\"mix_issues\": [\"muddy low-mid\", \"thin low end\", \"lack of stereo width\"], \"instruments\": [\"synthesizer\", \"drums\"], \"mood\": \"contemplative\", \"strengths\": [\"clean production\", \"well-defined stereo image\"]}"
+    },
+    {
+      "id": "harsh-highs",
+      "title": "резкие верха: полка +12 дБ на 4 кГц",
+      "defect_measured": true,
+      "measurement": {
+        "measured": true,
+        "band_delta_db": {
+          "sub": 0,
+          "low": 0,
+          "lowMid": 0,
+          "mid": 0.02,
+          "highMid": 0.88,
+          "high": 6.15
+        },
+        "shape_delta_db": {
+          "sub": -0.03,
+          "low": -0.03,
+          "lowMid": -0.03,
+          "mid": -0.02,
+          "highMid": 0.84,
+          "high": 6.11
+        },
+        "detail": {
+          "worst_target_band_delta_db": 6.15,
+          "other_bands_median_delta_db": 0,
+          "selectivity_db": 6.15,
+          "target_bands": [
+            "high"
+          ]
+        },
+        "reason": null
+      },
+      "mix_issues": [
+        "muddy low-mid",
+        "thin low end",
+        "lack of stereo width"
+      ],
+      "elapsed_s": 5.4,
+      "available": true,
+      "code": null,
+      "reason": null,
+      "verdict": {
+        "strict": false,
+        "broad": false,
+        "novel": false,
+        "matched": []
+      },
+      "text": "{\"mix_issues\": [\"muddy low-mid\", \"thin low end\", \"lack of stereo width\"], \"instruments\": [\"synthesizer\", \"drums\"], \"mood\": \"contemplative\", \"strengths\": [\"clean production\", \"consistent dynamics\"]}"
+    },
+    {
+      "id": "no-width",
+      "title": "нет ширины: сведение в моно",
+      "defect_measured": true,
+      "measurement": {
+        "measured": true,
+        "band_delta_db": {
+          "sub": -0.02,
+          "low": -0.19,
+          "lowMid": -0.44,
+          "mid": -0.47,
+          "highMid": -0.13,
+          "high": -0.05
+        },
+        "shape_delta_db": {
+          "sub": 0.34,
+          "low": 0.17,
+          "lowMid": -0.09,
+          "mid": -0.11,
+          "highMid": 0.23,
+          "high": 0.31
+        },
+        "detail": {
+          "base_channels": 2,
+          "variant_channels": 1
+        },
+        "reason": null
+      },
+      "mix_issues": [
+        "muddy low-mid",
+        "thin low end",
+        "lack of stereo width"
+      ],
+      "elapsed_s": 5.4,
+      "available": true,
+      "code": null,
+      "reason": null,
+      "verdict": {
+        "strict": true,
+        "broad": true,
+        "novel": false,
+        "matched": [
+          "lack of stereo width"
+        ]
+      },
+      "text": "{\"mix_issues\": [\"muddy low-mid\", \"thin low end\", \"lack of stereo width\"], \"instruments\": [\"synthesizer\", \"drums\"], \"mood\": \"contemplative\", \"strengths\": [\"clean production\", \"consistent dynamics\"]}"
+    },
+    {
+      "id": "clipping",
+      "title": "перегруз: усиление до 2 % срезанных сэмплов",
+      "defect_measured": true,
+      "measurement": {
+        "measured": true,
+        "band_delta_db": {
+          "sub": 10,
+          "low": 11.07,
+          "lowMid": 12.09,
+          "mid": 12.18,
+          "highMid": 10.73,
+          "high": 11.18
+        },
+        "shape_delta_db": {
+          "sub": -1.77,
+          "low": -0.7,
+          "lowMid": 0.32,
+          "mid": 0.41,
+          "highMid": -1.04,
+          "high": -0.59
+        },
+        "detail": {
+          "clipped_ratio": 0.02,
+          "base_clipped_ratio": 0.00008,
+          "peak_before": 1,
+          "peak_after": 0.99
+        },
+        "reason": null
+      },
+      "mix_issues": [
+        "muddy low-mid",
+        "thin low end",
+        "lack of stereo width"
+      ],
+      "elapsed_s": 5.4,
+      "available": true,
+      "code": null,
+      "reason": null,
+      "verdict": {
+        "strict": false,
+        "broad": false,
+        "novel": false,
+        "matched": []
+      },
+      "text": "{\"mix_issues\": [\"muddy low-mid\", \"thin low end\", \"lack of stereo width\"], \"instruments\": [\"synthesizer\", \"drums\"], \"mood\": \"energetic\", \"strengths\": [\"clear high end\", \"consistent rhythm\"]}"
+    }
+  ],
+  "metrics": {
+    "cases_total": 5,
+    "cases_measured": 5,
+    "strict_hits": 2,
+    "broad_hits": 3,
+    "novel_hits": 0,
+    "strict_accuracy": 0.4,
+    "broad_accuracy": 0.6,
+    "novelty_accuracy": 0,
+    "control_false_positives": 2
+  },
+  "verdict": "удалить: assess: true из кода (оценка — шум)",
+  "decision_rule": {
+    "trust": "строгая точность ≥ 0.8 — вердиктам можно доверять как подсказкам",
+    "remove": "строгая точность < 0.5 — assess: true удаляется из кода",
+    "otherwise": "между 0.5 и 0.8 — подсказка без права подтверждать операции"
+  }
+}

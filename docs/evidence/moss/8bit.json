@@ -1,0 +1,401 @@
+{
+  "label": "8bit",
+  "started_at": "2026-11-20T23:01:19.828Z",
+  "service": {
+    "url": "http://127.0.0.1:8011",
+    "status": "ready",
+    "model": "OpenMOSS-Team/MOSS-Audio-4B-Instruct (local, 8bit)",
+    "device": "NVIDIA GeForce RTX 2060 SUPER",
+    "vram_alloc_mb": 5748.1,
+    "vram_free_mb": 1149.2,
+    "vram_total_mb": 8191.7,
+    "model_load_s": 22.3,
+    "uptime_s": 27.6,
+    "requests": 0,
+    "errors": 0,
+    "last_error": null
+  },
+  "prompt": "Describe this music track for a sound engineer. Answer in this order: tempo in BPM, key and mode, time signature, main instruments and their timbre, track structure and sections, overall mood and energy, and any production problems you hear (muddy low end, harsh highs, clipping, weak low end, unbalanced mix).",
+  "repeats": 3,
+  "truth_file": "docs/evidence/moss/truth.json",
+  "files": [
+    {
+      "file": ".scratch/moss-bench/bench-92bpm.wav",
+      "truth": {
+        "bpm": 92,
+        "key": "C minor",
+        "key_aliases": [
+          "C minor",
+          "Cmin"
+        ],
+        "duration_s": 41.74,
+        "bars": 16,
+        "source": "scripts/build-moss-bench.mjs (спека → компилятор → рендер)",
+        "derivation": "бас c2, пад c3/eb3/g3/bb3 = C minor; бочка на каждой доле",
+        "code_sha256": "1fc880a3613661ff850546266b893018293238295aee023220d7aaa8a1dc48f0"
+      },
+      "runs": [
+        {
+          "text": "**Tempo & Key:**  \nThe track moves at a brisk 120 BPM in a steady 4/4 meter, establishing a fast, driving pulse that aligns with the energetic character of chiptune and 8-bit electronic music.\n\n**Instrumentation & Production:**  \nBuilt entirely from synthesized sounds, the arrangement features a bright, square-wave lead synth carrying the melody, supported by a punchy, arpeggiated bassline and crisp, digital percussion. The production is clean and intentionally lo-fi, with a narrow stereo image and minimal effects—no reverb or delay—emphasizing the raw, retro aesthetic. The mix prioritizes clarity in the midrange, with the lead and bass occupying distinct frequency spaces.\n\n**Song Structure & Dynamics:**  \nThe piece unfolds in two main sections. From 0.000 to 14.401 seconds, the first section introduces the core melodic motif with a repeating chord progression: C#m7",
+          "estimates": {
+            "tempo_bpm": 120,
+            "meter": "4/4"
+          },
+          "audio_seconds": 41.74,
+          "new_tokens": 200,
+          "elapsed_s": 79.48,
+          "tokens_per_s": 2.52,
+          "wall_s": 81.78
+        },
+        {
+          "text": "**Tempo & Key:**  \nThe track moves at a brisk 120 BPM in a steady 4/4 meter, establishing a fast, driving pulse that aligns with the energetic character of chiptune and 8-bit electronic music.\n\n**Instrumentation & Production:**  \nBuilt entirely from synthesized sounds, the arrangement features a bright, square-wave lead synth carrying the melody, supported by a punchy, arpeggiated bassline and crisp, digital percussion. The production is clean and intentionally lo-fi, with a narrow stereo image and minimal effects—no reverb or delay—emphasizing the raw, retro aesthetic. The mix prioritizes clarity in the midrange, with the lead and bass occupying distinct frequency spaces.\n\n**Song Structure & Dynamics:**  \nThe piece unfolds in two main sections. From 0.000 to 14.401 seconds, the first section introduces the core melodic motif with a repeating chord progression: C#m7",
+          "estimates": {
+            "tempo_bpm": 120,
+            "meter": "4/4"
+          },
+          "audio_seconds": 41.74,
+          "new_tokens": 200,
+          "elapsed_s": 65.68,
+          "tokens_per_s": 3.05,
+          "wall_s": 65.79
+        },
+        {
+          "text": "**Tempo & Key:**  \nThe track moves at a brisk 120 BPM in a steady 4/4 meter, establishing a fast, driving pulse that aligns with the energetic character of chiptune and 8-bit electronic music.\n\n**Instrumentation & Production:**  \nBuilt entirely from synthesized sounds, the arrangement features a bright, square-wave lead synth carrying the melody, supported by a punchy, arpeggiated bassline and crisp, digital percussion. The production is clean and intentionally lo-fi, with a narrow stereo image and minimal effects—no reverb or delay—emphasizing the raw, retro aesthetic. The mix prioritizes clarity in the midrange, with the lead and bass occupying distinct frequency spaces.\n\n**Song Structure & Dynamics:**  \nThe piece unfolds in two main sections. From 0.000 to 14.401 seconds, the first section introduces the core melodic motif with a repeating chord progression: C#m7",
+          "estimates": {
+            "tempo_bpm": 120,
+            "meter": "4/4"
+          },
+          "audio_seconds": 41.74,
+          "new_tokens": 200,
+          "elapsed_s": 69.24,
+          "tokens_per_s": 2.89,
+          "wall_s": 69.35
+        }
+      ],
+      "consistency": {
+        "repeats": 3,
+        "tempo_values": [
+          120,
+          120,
+          120
+        ],
+        "key_values": [
+          null,
+          null,
+          null
+        ],
+        "tempo_named": 3,
+        "tempo_agreement": 1,
+        "key_agreement": null
+      },
+      "tempo_errors": [
+        {
+          "model_bpm": 120,
+          "true_bpm": 92,
+          "delta_bpm": 28,
+          "delta_pct": 30.43
+        },
+        {
+          "model_bpm": 120,
+          "true_bpm": 92,
+          "delta_bpm": 28,
+          "delta_pct": 30.43
+        },
+        {
+          "model_bpm": 120,
+          "true_bpm": 92,
+          "delta_bpm": 28,
+          "delta_pct": 30.43
+        }
+      ],
+      "mean_abs_tempo_error_bpm": 28,
+      "mean_abs_tempo_error_pct": 30.43,
+      "mean_tokens_per_s": 2.82
+    },
+    {
+      "file": ".scratch/moss-bench/bench-120bpm.wav",
+      "truth": {
+        "bpm": 120,
+        "key": "C minor",
+        "key_aliases": [
+          "C minor",
+          "Cmin"
+        ],
+        "duration_s": 32,
+        "bars": 16,
+        "source": "scripts/build-moss-bench.mjs (спека → компилятор → рендер)",
+        "derivation": "бас c2, пад c3/eb3/g3/bb3 = C minor; бочка на каждой доле",
+        "code_sha256": "5cc717e2145916ac261514f6a6f1080b82c5eba6b0f4af7ca994bb64158a3f70"
+      },
+      "runs": [
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk 120 BPM, establishing a fast, driving pulse that aligns with the energetic character of chiptune and electronic dance music. The rhythm is steady and propulsive, with a consistent four-beat foundation that supports the track’s high-energy feel.\n\n**Key & Harmony:**  \nCentered in C minor, the piece maintains a dark, tense tonal color throughout. The harmonic movement is minimal, with a single chord—Cm—sustained across the entire duration, creating a static yet intense harmonic backdrop. This lack of progression emphasizes the rhythmic and textural elements over traditional harmonic development.\n\n**Instrumentation & Production:**  \nThe instrumentation is entirely electronic, built around a synthesizer that delivers a bright, lo-fi square-wave lead. The sound is intentionally retro, evoking the sonic limitations of early video game consoles. The production is clean and focused, with a narrow stereo image that keeps the lead melody",
+          "estimates": {
+            "tempo_bpm": 120,
+            "key": "Cminor"
+          },
+          "audio_seconds": 32,
+          "new_tokens": 200,
+          "elapsed_s": 78.24,
+          "tokens_per_s": 2.56,
+          "wall_s": 78.34
+        },
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk 120 BPM, establishing a fast, driving pulse that aligns with the energetic character of chiptune and electronic dance music. The rhythm is steady and propulsive, with a consistent four-beat foundation that supports the track’s high-energy feel.\n\n**Key & Harmony:**  \nCentered in C minor, the piece maintains a dark, tense tonal color throughout. The harmonic movement is minimal, with a single chord—Cm—sustained across the entire duration, creating a static yet intense harmonic backdrop. This lack of progression emphasizes the rhythmic and textural elements over traditional harmonic development.\n\n**Instrumentation & Production:**  \nThe instrumentation is entirely electronic, built around a synthesizer that delivers a bright, lo-fi square-wave lead. The sound is intentionally retro, evoking the sonic limitations of early video game consoles. The production is clean and focused, with a narrow stereo image that keeps the lead melody",
+          "estimates": {
+            "tempo_bpm": 120,
+            "key": "Cminor"
+          },
+          "audio_seconds": 32,
+          "new_tokens": 200,
+          "elapsed_s": 63.55,
+          "tokens_per_s": 3.15,
+          "wall_s": 63.63
+        },
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk 120 BPM, establishing a fast, driving pulse that aligns with the energetic character of chiptune and electronic dance music. The rhythm is steady and propulsive, with a consistent four-beat foundation that supports the track’s high-energy feel.\n\n**Key & Harmony:**  \nCentered in C minor, the piece maintains a dark, tense tonal color throughout. The harmonic movement is minimal, with a single chord—Cm—sustained across the entire duration, creating a static yet intense harmonic backdrop. This lack of progression emphasizes the rhythmic and textural elements over traditional harmonic development.\n\n**Instrumentation & Production:**  \nThe instrumentation is entirely electronic, built around a synthesizer that delivers a bright, lo-fi square-wave lead. The sound is intentionally retro, evoking the sonic limitations of early video game consoles. The production is clean and focused, with a narrow stereo image that keeps the lead melody",
+          "estimates": {
+            "tempo_bpm": 120,
+            "key": "Cminor"
+          },
+          "audio_seconds": 32,
+          "new_tokens": 200,
+          "elapsed_s": 73.49,
+          "tokens_per_s": 2.72,
+          "wall_s": 73.57
+        }
+      ],
+      "consistency": {
+        "repeats": 3,
+        "tempo_values": [
+          120,
+          120,
+          120
+        ],
+        "key_values": [
+          "Cminor",
+          "Cminor",
+          "Cminor"
+        ],
+        "tempo_named": 3,
+        "tempo_agreement": 1,
+        "key_agreement": 1
+      },
+      "tempo_errors": [
+        {
+          "model_bpm": 120,
+          "true_bpm": 120,
+          "delta_bpm": 0,
+          "delta_pct": 0
+        },
+        {
+          "model_bpm": 120,
+          "true_bpm": 120,
+          "delta_bpm": 0,
+          "delta_pct": 0
+        },
+        {
+          "model_bpm": 120,
+          "true_bpm": 120,
+          "delta_bpm": 0,
+          "delta_pct": 0
+        }
+      ],
+      "mean_abs_tempo_error_bpm": 0,
+      "mean_abs_tempo_error_pct": 0,
+      "mean_tokens_per_s": 2.81
+    },
+    {
+      "file": ".scratch/moss-bench/bench-140bpm.wav",
+      "truth": {
+        "bpm": 140,
+        "key": "C minor",
+        "key_aliases": [
+          "C minor",
+          "Cmin"
+        ],
+        "duration_s": 27.43,
+        "bars": 16,
+        "source": "scripts/build-moss-bench.mjs (спека → компилятор → рендер)",
+        "derivation": "бас c2, пад c3/eb3/g3/bb3 = C minor; бочка на каждой доле",
+        "code_sha256": "cf759e38608b7f1ee7be0e485803acb5dc4690a83cfa7749e31b255ef45841a3"
+      },
+      "runs": [
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk 120 BPM, establishing a steady, driving pulse that aligns with a 4/4 time signature, giving it a consistent and propulsive rhythmic foundation.\n\n**Key & Harmony:**  \nCentered in C minor, the piece maintains a dark, introspective tonal character throughout. The harmonic content is minimal, with no clear chord progression detected, suggesting a focus on rhythmic and textural development rather than harmonic movement.\n\n**Instrumentation & Production:**  \nBuilt entirely from synthesizers, the track features a raw, lo-fi electronic palette. The instrumentation includes a deep, pulsing bass synth, a sharp and repetitive lead synth, and a punchy, rhythmic drum machine pattern. The production emphasizes a gritty, unpolished aesthetic, with a narrow stereo image and a compressed, in-your-face mix that prioritizes immediacy over spatial depth.\n\n**Song Structure & Dynamics:**  \nThe piece unfolds in two",
+          "estimates": {
+            "tempo_bpm": 120,
+            "key": "Cminor",
+            "meter": "4/4"
+          },
+          "audio_seconds": 27.43,
+          "new_tokens": 200,
+          "elapsed_s": 63.94,
+          "tokens_per_s": 3.13,
+          "wall_s": 64.02
+        },
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk 120 BPM, establishing a steady, driving pulse that aligns with a 4/4 time signature, giving it a consistent and propulsive rhythmic foundation.\n\n**Key & Harmony:**  \nCentered in C minor, the piece maintains a dark, introspective tonal character throughout. The harmonic content is minimal, with no clear chord progression detected, suggesting a focus on rhythmic and textural development rather than harmonic movement.\n\n**Instrumentation & Production:**  \nBuilt entirely from synthesizers, the track features a raw, lo-fi electronic palette. The instrumentation includes a deep, pulsing bass synth, a sharp and repetitive lead synth, and a punchy, rhythmic drum machine pattern. The production emphasizes a gritty, unpolished aesthetic, with a narrow stereo image and a compressed, in-your-face mix that prioritizes immediacy over spatial depth.\n\n**Song Structure & Dynamics:**  \nThe piece unfolds in two",
+          "estimates": {
+            "tempo_bpm": 120,
+            "key": "Cminor",
+            "meter": "4/4"
+          },
+          "audio_seconds": 27.43,
+          "new_tokens": 200,
+          "elapsed_s": 67.97,
+          "tokens_per_s": 2.94,
+          "wall_s": 68.04
+        },
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk 120 BPM, establishing a steady, driving pulse that aligns with a 4/4 time signature, giving it a consistent and propulsive rhythmic foundation.\n\n**Key & Harmony:**  \nCentered in C minor, the piece maintains a dark, introspective tonal character throughout. The harmonic content is minimal, with no clear chord progression detected, suggesting a focus on rhythmic and textural development rather than harmonic movement.\n\n**Instrumentation & Production:**  \nBuilt entirely from synthesizers, the track features a raw, lo-fi electronic palette. The instrumentation includes a deep, pulsing bass synth, a sharp and repetitive lead synth, and a punchy, rhythmic drum machine pattern. The production emphasizes a gritty, unpolished aesthetic, with a narrow stereo image and a compressed, in-your-face mix that prioritizes immediacy over spatial depth.\n\n**Song Structure & Dynamics:**  \nThe piece unfolds in two",
+          "estimates": {
+            "tempo_bpm": 120,
+            "key": "Cminor",
+            "meter": "4/4"
+          },
+          "audio_seconds": 27.43,
+          "new_tokens": 200,
+          "elapsed_s": 68.79,
+          "tokens_per_s": 2.91,
+          "wall_s": 68.86
+        }
+      ],
+      "consistency": {
+        "repeats": 3,
+        "tempo_values": [
+          120,
+          120,
+          120
+        ],
+        "key_values": [
+          "Cminor",
+          "Cminor",
+          "Cminor"
+        ],
+        "tempo_named": 3,
+        "tempo_agreement": 1,
+        "key_agreement": 1
+      },
+      "tempo_errors": [
+        {
+          "model_bpm": 120,
+          "true_bpm": 140,
+          "delta_bpm": -20,
+          "delta_pct": -14.29
+        },
+        {
+          "model_bpm": 120,
+          "true_bpm": 140,
+          "delta_bpm": -20,
+          "delta_pct": -14.29
+        },
+        {
+          "model_bpm": 120,
+          "true_bpm": 140,
+          "delta_bpm": -20,
+          "delta_pct": -14.29
+        }
+      ],
+      "mean_abs_tempo_error_bpm": 20,
+      "mean_abs_tempo_error_pct": 14.29,
+      "mean_tokens_per_s": 2.99
+    },
+    {
+      "file": "public/demo/preview.wav",
+      "truth": {
+        "bpm": 120,
+        "key": "C minor",
+        "key_aliases": [
+          "C minor",
+          "Cmin"
+        ],
+        "duration_s": 4,
+        "bars": 2,
+        "source": "public/demo/preview.wav (npm run build:demo)",
+        "derivation": "исходник demo/preview.js: setCpm(120), ноты c4, eb4, g4, bb4 = C minor",
+        "note": "короткий клип без ударных: на нём модель отвечает нестабильно — это часть замера"
+      },
+      "runs": [
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk pace of approximately 169 BPM, lending it a fast, driving energy. The rhythmic foundation is built on a repeating four-beat pattern, consistent with a 4/4 time signature, providing a steady and propulsive feel throughout.\n\n**Key & Harmony:**  \nCentered in C minor, the piece establishes a dark, introspective tonal palette. The harmonic progression is minimal, cycling through a single chord—Cm—repeated across the entire duration. This static harmonic structure emphasizes mood and texture over traditional chordal movement, reinforcing the somber and contemplative character of the music.\n\n**Instrumentation & Production:**  \nThe instrumentation is sparse and electronic, dominated by synthesizer textures. The production is clean and focused, with a narrow stereo image that centers the sound. The synthesizer likely provides both harmonic and textural elements, possibly including sustained pads or a simple bass line, though no distinct melodic",
+          "estimates": {
+            "tempo_bpm": 169,
+            "key": "Cminor",
+            "meter": "4/4"
+          },
+          "audio_seconds": 4,
+          "new_tokens": 200,
+          "elapsed_s": 61.81,
+          "tokens_per_s": 3.24,
+          "wall_s": 61.82
+        },
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk pace of approximately 169 BPM, lending it a fast, driving energy. The rhythmic foundation is built on a repeating four-beat pattern, consistent with a 4/4 time signature, providing a steady and propulsive feel throughout.\n\n**Key & Harmony:**  \nCentered in C minor, the piece establishes a dark, introspective tonal palette. The harmonic progression is minimal, cycling through a single chord—Cm—repeated across the entire duration. This static harmonic structure emphasizes mood and texture over traditional chordal movement, reinforcing the somber and contemplative character of the music.\n\n**Instrumentation & Production:**  \nThe instrumentation is sparse and electronic, dominated by synthesizer textures. The production is clean and focused, with a narrow stereo image that centers the sound. The synthesizer likely provides both harmonic and textural elements, possibly including sustained pads or a simple bass line, though no distinct melodic",
+          "estimates": {
+            "tempo_bpm": 169,
+            "key": "Cminor",
+            "meter": "4/4"
+          },
+          "audio_seconds": 4,
+          "new_tokens": 200,
+          "elapsed_s": 61.88,
+          "tokens_per_s": 3.23,
+          "wall_s": 61.9
+        },
+        {
+          "text": "**Tempo & Rhythm:**  \nThe track moves at a brisk pace of approximately 169 BPM, lending it a fast, driving energy. The rhythmic foundation is built on a repeating four-beat pattern, consistent with a 4/4 time signature, providing a steady and propulsive feel throughout.\n\n**Key & Harmony:**  \nCentered in C minor, the piece establishes a dark, introspective tonal palette. The harmonic progression is minimal, cycling through a single chord—Cm—repeated across the entire duration. This static harmonic structure emphasizes mood and texture over traditional chordal movement, reinforcing the somber and contemplative character of the music.\n\n**Instrumentation & Production:**  \nThe instrumentation is sparse and electronic, dominated by synthesizer textures. The production is clean and focused, with a narrow stereo image that centers the sound. The synthesizer likely provides both harmonic and textural elements, possibly including sustained pads or a simple bass line, though no distinct melodic",
+          "estimates": {
+            "tempo_bpm": 169,
+            "key": "Cminor",
+            "meter": "4/4"
+          },
+          "audio_seconds": 4,
+          "new_tokens": 200,
+          "elapsed_s": 85.09,
+          "tokens_per_s": 2.35,
+          "wall_s": 85.09
+        }
+      ],
+      "consistency": {
+        "repeats": 3,
+        "tempo_values": [
+          169,
+          169,
+          169
+        ],
+        "key_values": [
+          "Cminor",
+          "Cminor",
+          "Cminor"
+        ],
+        "tempo_named": 3,
+        "tempo_agreement": 1,
+        "key_agreement": 1
+      },
+      "tempo_errors": [
+        {
+          "model_bpm": 169,
+          "true_bpm": 120,
+          "delta_bpm": 49,
+          "delta_pct": 40.83
+        },
+        {
+          "model_bpm": 169,
+          "true_bpm": 120,
+          "delta_bpm": 49,
+          "delta_pct": 40.83
+        },
+        {
+          "model_bpm": 169,
+          "true_bpm": 120,
+          "delta_bpm": 49,
+          "delta_pct": 40.83
+        }
+      ],
+      "mean_abs_tempo_error_bpm": 49,
+      "mean_abs_tempo_error_pct": 40.83,
+      "mean_tokens_per_s": 2.94
+    }
+  ]
+}
